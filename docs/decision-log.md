@@ -1,1 +1,143 @@
-# decision log
+# Decision log
+
+Significant decisions, in the order they were made. Status is **accepted** (agreed and in force) or
+**open** (identified, not yet decided; must not be treated as final).
+
+---
+
+## D-001: Technology stack
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** TypeScript on Node.js (`apps/api`), React + Vite (`apps/web`), PostgreSQL 16 via Docker
+  Compose, npm workspaces.
+- **Context:** matches Agent F's job posting; the scaffold already existed.
+- **Alternatives:** Python + pandas would be quicker for data exploration, but is a different stack from the
+  one the team uses.
+- **Reason:** to show work in the team's own stack.
+
+## D-002: Vitest as the test framework
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** use Vitest for unit and integration tests.
+- **Alternatives:** `node:test` (no dependency, but clumsier assertions and TypeScript setup); Jest
+  (heavier ESM/TypeScript configuration).
+- **Reason:** native TypeScript and ESM, light, and the same tooling family as Vite.
+
+## D-003: Plain SQL migrations with a small runner
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** numbered `.sql` files applied in order by a small runner that records applied versions in
+  the database.
+- **Alternatives:** an ORM such as Prisma or Drizzle; `node-pg-migrate`.
+- **Reason:** the schema is the core of the design and should be readable as plain SQL. No hidden
+  generation step, and nothing else to explain in the walkthrough.
+
+## D-004: No job queue
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** ingestion is one synchronous, re-runnable command.
+- **Reason:** a few thousand rows load in seconds. A queue would add infrastructure without benefit for
+  version 1. Revisit if exports grow to millions of rows or need to be uploaded through the UI.
+
+## D-005: AI exposure during development vs. at runtime
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Development (what actually happened):** the full source export (`export/`, including names, e-mail
+  addresses and IBANs) was provided to an AI coding assistant (Claude, in Claude Code) during development
+  for data analysis and design. The data therefore did **not** stay exclusively on the local machine during
+  development. Profiling scripts the assistant wrote ran locally and called no other external service.
+- **Runtime (intended architecture):** the application makes no AI model calls. Ingestion, validation,
+  booking and matching are deterministic rules, so every posting can be explained by a rule and a source
+  row. The system is meant to run on infrastructure the customer controls.
+- **Alternatives:** an LLM to classify supplier invoices into expense accounts, or to suggest matches for
+  unreferenced payments. Rejected for version 1: the classification task is small (a fixed set of
+  descriptions, reviewed once by hand), and "the model said so" is not an explanation a tax advisor
+  accepts.
+- **Note:** this records the intent. Runtime behaviour is to be verified (for example, no outbound network
+  calls) once the system is built.
+
+## D-006: CLI first, review UI if time permits
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** a complete and reliable CLI workflow (ingest, reconcile, report) takes priority. A small
+  React review UI (overview, open questions, drill-down to source rows) comes only after that.
+- **Reason:** correctness and traceability matter more to the finance lead than presentation. A
+  half-working UI on top of an unreliable pipeline is worse than a solid CLI report.
+
+## D-007: Immutable postings; corrections as reversal and repost
+- **Date:** 2026-11-30 · **Status:** accepted (principle); detailed rules open, see D-011
+- **Decision:** booked journal entries are never updated or deleted. A correction reverses the original
+  entry and books a new one, each linked to its source and its reason.
+- **Wording:** we describe this as immutable postings, traceability and an audit trail. We make **no**
+  claim of GoBD or other regulatory compliance.
+- **Reason:** the brief requires re-runnable ingestion (a second export with corrected invoices) and
+  traceability of every number. Overwriting postings would lose the history.
+
+## D-008: Issues and decisions are part of the core data model
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** `issue` (something the system found) and `decision` (what the finance lead chose) are
+  created in the first schema migration (S1), alongside the lineage tables (`import_run`, `source_file`,
+  `source_row`).
+- **Reason:** almost every later stage (validation, booking, matching) produces issues and must respect
+  decisions. Adding them later would mean reworking those stages.
+
+## D-009: Observed data counts are regression checks, not business rules
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** counts found while profiling the export (for example the number of duplicates or of
+  payments that match exactly) are asserted in tests to catch unintended changes. The logic must never
+  depend on them, and a changed count is something to investigate, not proof of a bug.
+- **Reason:** the next export will have different numbers. Rules must hold for any export.
+
+## D-010: Customer document before building
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** `docs/customer-document.md` was written before any implementation, as the brief asks.
+- **Reason:** it fixes who the user is and which questions the system must answer. Later features are
+  checked against it.
+
+## D-011: Accounting rules are agreed before booking logic
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** a separate step (S4b) writes `docs/accounting-rules.md` and has it reviewed before any
+  booking code (S5) is written. Each open item below is resolved there and then moved to accepted here.
+
+---
+
+## Open accounting assumptions (to resolve in S4b)
+
+These are **not decided**. They come from profiling the export and are listed so that no booking logic
+assumes an answer silently.
+
+- **O-1 Account mapping:**
+  - Revenue by VAT rate and customer country: 4400 for 19 %, 4300 for 7 %, 4125 for zero-rated EU
+    supplies. 4120 (exports to non-EU countries) appears to be unused, since all foreign customers are in
+    the EU.
+  - Supplier invoices carry no account. Their 18 distinct descriptions have to be mapped to expense
+    accounts. Some have no obvious account in the chart subset (for example "Schulung + Reise",
+    "AWS Cloud Services Rechnung"). Whether "Bewirtung Kundentermin" (business entertainment) needs a
+    non-deductible split is open.
+- **O-2 Input VAT:** the chart has 1406 for 19 % input VAT but no account for 7 %. All supplier invoices
+  seen so far are at 19 %. To be confirmed.
+- **O-3 VAT anomalies:**
+  - Customer K00018 has no country, but a German VAT ID and IBAN.
+  - Some of K00018's invoices are in USD and charge 19 % VAT.
+  - Customers K00043 and K00059 have invalid VAT IDs, which matters for zero-rating supplies to EU
+    countries.
+- **O-4 Rounding:** some invoices have net + VAT differing from gross by 0.01 €. Which figure is booked as
+  stated, and where does the cent go?
+- **O-5 FX:**
+  - Which rate date applies to invoices and to payments.
+  - Which rate to use on days with no rate in the file (weekends, public holidays).
+  - The chart has no account for exchange-rate gains or losses.
+  - USD transactions appear on a bank account whose currency is EUR.
+- **O-6 Credit notes and refunds:**
+  - How credit notes (`Gutschrift`, negative amounts) are offset against open invoices.
+  - How "Rückerstattung Gutschrift" refunds, which have no IBAN, are matched to a credit note.
+- **O-7 Corrections:**
+  - Rows marked `corrected` appear to replace the earlier version of the same invoice number. Is that
+    always true, regardless of the order of the rows?
+  - How corrections arriving in the delta export are booked (reversal plus repost per D-007).
+- **O-8 Payment differences:** what gets booked, and what becomes an issue, for:
+  - partial payments (often exactly half the invoice);
+  - differences of exactly ±10.00 €;
+  - overpayments, including customers who paid the original amount of an invoice that was later corrected
+    downwards.
+- **O-9 Unidentified payments:** incoming payments from IBANs not in the partner list and without an
+  invoice number. Is a suspense account needed? The chart subset has none.
+- **O-10 Duplicate partner:**
+  - K00161 appears to duplicate K00004 (same VAT ID, IBAN and e-mail). Merging them is a decision for the
+    finance lead, not an automatic rule.
+  - Most IBANs in the export fail checksum validation (synthetic data), so IBANs are checked for format
+    only, not rejected on checksum. To be confirmed.
