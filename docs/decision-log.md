@@ -93,6 +93,40 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
 - **Decision:** a separate step (S4b) writes `docs/accounting-rules.md` and has it reviewed before any
   booking code (S5) is written. Each open item below is resolved there and then moved to accepted here.
 
+## D-012: Database published on host port 55432
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** docker-compose maps Postgres to host port 55432 (override with `DB_PORT`); the code uses the
+  same default, so a fresh checkout runs without a `.env` file.
+- **Reason:** port 5432 was already taken on the development machine, and a reviewer's clean machine may well
+  run its own Postgres there too.
+
+## D-013: Money as integer cents, rates as scaled integers
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** amounts are parsed with strict patterns directly into integer cents (`1.234,56` → `123456`);
+  FX rates into integers scaled by 10^6. Amounts must have exactly two decimals.
+- **Alternatives:** JavaScript floats (inexact: rounding errors in sums); a decimal library (another
+  dependency for something integers already solve at this scale).
+- **Reason:** sums and comparisons must be exact. Values beyond the exact-integer range are rejected rather
+  than silently rounded.
+
+## D-014: File-level errors reject the file, row-level errors become issues
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** a file whose header does not match the expected columns is rejected as a whole, because its
+  columns cannot be mapped safely. A row with a malformed field is kept with a list of every error in it and
+  is reported, not dropped.
+- **Reason:** guessing column positions risks booking the wrong numbers; one bad row should not block the
+  other rows.
+
+## D-015: Parsers check syntax only; anomalies are recorded, not corrected
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - Encoding is detected per file (strict UTF-8, otherwise Windows-1252) and recorded.
+  - Both date formats in the export (`DD.MM.YYYY`, `YYYY-MM-DD`) are accepted, and the format seen is kept.
+  - Names are trimmed, and the record notes that trimming happened.
+  - Bank references are normalised (`RE2026-…` → `RE-2026-…`), keeping the raw text.
+  - Business checks (rounding, duplicates, VAT ids) are left to validation.
+- **Reason:** keeps parsing simple and testable, and keeps every change to the source visible.
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)
