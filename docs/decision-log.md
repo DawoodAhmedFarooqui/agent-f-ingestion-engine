@@ -22,7 +22,8 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
 - **Reason:** native TypeScript and ESM, light, and the same tooling family as Vite.
 
 ## D-003: Plain SQL migrations with a small runner
-- **Date:** 2026-11-30 · **Status:** accepted
+- **Date:** 2026-11-30 · **Status:** superseded by D-016 (Prisma Migrate); the S1 SQL survives unchanged as the
+  Prisma baseline migration
 - **Decision:** numbered `.sql` files applied in order by a small runner that records applied versions in
   the database.
 - **Alternatives:** an ORM such as Prisma or Drizzle; `node-pg-migrate`.
@@ -126,6 +127,70 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
   - Bank references are normalised (`RE2026-…` → `RE-2026-…`), keeping the raw text.
   - Business checks (rounding, duplicates, VAT ids) are left to validation.
 - **Reason:** keeps parsing simple and testable, and keeps every change to the source visible.
+
+## D-016: Backend on NestJS + Prisma (Prisma Migrate replaces the SQL runner)
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - The API is a NestJS 12 application, with Prisma 7.10 (stable; the 8.0 release candidate was not used)
+    and the `@prisma/adapter-pg` driver adapter on PostgreSQL 16.
+  - Prisma Migrate is the only migration system; the S1 runner and its `migrations/` folder were removed.
+- **Context:** decided by the project owner after S2, before any ingestion code, so that later modules
+  (ingestion, validation, accounting, reconciliation, reporting, decisions) are built in one structure from
+  the start.
+- **Trade-off:** more dependencies and more framework surface than the minimal scaffold, in exchange for a
+  conventional module and dependency-injection structure and typed database access.
+- **Modules:** only modules with content exist (`PrismaModule`, plus a health check). Parsing (`src/parse`)
+  stays pure functions outside Nest, because there is nothing to inject. Feature modules are added in the
+  section that builds them.
+
+## D-017: Baseline the existing database instead of resetting it
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - `prisma/migrations/0_init` is the S1 SQL, byte for byte.
+  - `1_drop_legacy_schema_migrations` drops the old runner's bookkeeping table. On a clean database it is a
+    no-op.
+- **How the existing dev database was moved (no reset, no data touched):**
+  1. Compared the database with the migrations using `prisma migrate diff`; the only difference was the
+     legacy table.
+  2. Snapshotted triggers, CHECK constraints and the partial index from the catalog.
+  3. Ran `prisma migrate resolve --applied 0_init`, which records the baseline without running any SQL.
+  4. Ran `prisma migrate deploy`, which applied only step 1.
+  5. Checked drift again (none), and compared the catalog snapshot (identical).
+- **Reason:** the brief's re-runnable ingestion depends on schema history being trustworthy. A reset would
+  have hidden whether the migration path actually works on an existing database.
+
+## D-018: Rules Prisma's schema cannot express stay in SQL migrations
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** these live only in migration SQL, and are listed at the top of `schema.prisma` so nobody
+  removes them by accident:
+  - CHECK constraints;
+  - the `forbid_mutation` triggers that make `source_file` and `source_row` append-only;
+  - the partial unique index `decision_one_active_per_issue`.
+- **Foreign keys:** these are declared `onDelete/onUpdate: NoAction` to match the original SQL, rather than
+  Prisma's defaults.
+- **Verification:** a test asserts zero drift between migrations, database and `schema.prisma` in both
+  directions; another asserts the triggers, CHECKs and partial index exist.
+- **Limitation:** `TRUNCATE` does not fire row-level triggers. In production, the application's database
+  role should not have `TRUNCATE` (or table-owner) rights on the evidence tables. Not done in this version.
+
+## D-019: Guard against edited migrations before `prisma migrate deploy`
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Finding (checked, not assumed):**
+  - A failing migration is rolled back completely, and Prisma blocks further deploys until it is resolved.
+  - An already-applied migration that was edited afterwards is **not** detected by `migrate deploy` or
+    `migrate status`; only `migrate dev` checks this.
+- **Decision:** `npm run migrate` first runs `src/prisma/verify-migrations.ts`. It compares each applied
+  migration's stored checksum (sha256 of `migration.sql`) with the file and refuses to continue on a
+  mismatch or a missing file.
+- **Reason:** keeps the S1 guarantee that schema history cannot be rewritten silently.
+
+## D-020: Explicit `@Inject()` for Nest constructor injection
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** constructor parameters use `@Inject(Token)` explicitly instead of relying on emitted
+  decorator metadata.
+- **Reason:** the dev runner (`tsx`/esbuild) does not emit decorator metadata. Explicit tokens work with
+  every compiler used here (tsx, Vitest, TypeScript 7), so neither the Nest CLI nor SWC is needed. The build
+  is plain `tsc`.
 
 ---
 

@@ -1,5 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "module": "NodeNext", "moduleResolution": "NodeNext", "outDir": "dist", "types": ["node"] },
-  "include": ["src", "test", "vitest.config.ts"]
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "types": ["node"],
+    "experimentalDecorators": true
+  },
+  "include": ["src", "test", "vitest.config.ts", "prisma.config.ts"]
 }

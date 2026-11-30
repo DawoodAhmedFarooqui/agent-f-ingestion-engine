@@ -1,75 +1,144 @@
-import { cp, mkdtemp, rm, writeFile, appendFile } from "node:fs/promises";
+/**
+ * Prisma Migrate replaces the plain-SQL runner from S1. These tests keep the guarantees the S1
+ * runner tests covered (apply to empty DB, idempotent re-run, failed migration leaves nothing
+ * behind, edited migrations are refused) and add drift checks against schema.prisma.
+ */
+import { appendFile, cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { loadMigrationFiles, migrate, MIGRATIONS_DIR } from "../src/db/migrate.js";
-import { createTestPool, resetSchema } from "./helpers/db.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { findChangedMigrations, MIGRATIONS_DIR } from "../src/prisma/verify-migrations.js";
+import {
+  API_DIR,
+  ensureTestDatabase,
+  freshMigratedTestDatabase,
+  prismaCli,
+  resetTestDatabase,
+  TEST_DATABASE_URL,
+  testPgClient,
+} from "./helpers/db.js";
 
-let pool: pg.Pool;
-let tempDirs: string[] = [];
+const tempDirs: string[] = [];
 
-async function copyOfMigrations(): Promise<string> {
-  const dir = await mkdtemp(path.join(tmpdir(), "migrations-"));
-  tempDirs.push(dir);
+/** A private copy of the migrations plus a Prisma config pointing at it and at the test DB. */
+async function migrationsCopy(): Promise<{ dir: string; config: string }> {
+  const root = await mkdtemp(path.join(tmpdir(), "prisma-migrations-"));
+  tempDirs.push(root);
+  const dir = path.join(root, "migrations");
   await cp(MIGRATIONS_DIR, dir, { recursive: true });
-  return dir;
+  const config = path.join(root, "prisma.config.mjs");
+  await writeFile(
+    config,
+    `export default ${JSON.stringify({
+      schema: path.join(API_DIR, "prisma/schema.prisma"),
+      migrations: { path: dir },
+      datasource: { url: TEST_DATABASE_URL },
+    })};\n`,
+  );
+  return { dir, config };
 }
 
-async function tableExists(name: string): Promise<boolean> {
-  const { rows } = await pool.query("SELECT to_regclass($1) IS NOT NULL AS exists", [`public.${name}`]);
-  return rows[0].exists;
+async function query<T = Record<string, unknown>>(sql: string): Promise<T[]> {
+  const client = await testPgClient();
+  try {
+    return (await client.query(sql)).rows as T[];
+  } finally {
+    await client.end();
+  }
 }
 
-beforeAll(async () => {
-  pool = await createTestPool();
-});
-beforeEach(async () => {
-  await resetSchema(pool);
-});
+beforeAll(ensureTestDatabase);
 afterAll(async () => {
   await Promise.all(tempDirs.map((d) => rm(d, { recursive: true, force: true })));
-  await pool.end();
+  await freshMigratedTestDatabase(); // leave a clean, migrated database for other test files
 });
 
-describe("migrate", () => {
-  it("applies all migrations to an empty database", async () => {
-    const result = await migrate(pool);
-    expect(result.applied).toEqual(["001_lineage_issues_decisions.sql"]);
-    for (const t of ["import_run", "source_file", "source_row", "issue", "issue_source_row", "decision"]) {
-      expect(await tableExists(t), t).toBe(true);
+describe("prisma migrations", () => {
+  it("apply to an empty database and create every table", async () => {
+    await resetTestDatabase();
+    const { status, output } = prismaCli(["migrate", "deploy"]);
+    expect(status, output).toBe(0);
+    const tables = await query<{ t: string }>(
+      "SELECT tablename AS t FROM pg_tables WHERE schemaname = 'public' ORDER BY 1",
+    );
+    expect(tables.map((r) => r.t)).toEqual([
+      "_prisma_migrations", "decision", "import_run", "issue", "issue_source_row", "source_file", "source_row",
+    ]);
+  });
+
+  it("are a no-op when deployed again", () => {
+    const { status, output } = prismaCli(["migrate", "deploy"]);
+    expect(status, output).toBe(0);
+    expect(output).toMatch(/No pending migrations/);
+  });
+
+  it("match schema.prisma exactly (no drift in either direction)", () => {
+    const dbVsSchema = prismaCli(["migrate", "diff", "--from-config-datasource", "--to-schema", "prisma/schema.prisma", "--exit-code"]);
+    expect(dbVsSchema.status, dbVsSchema.output).toBe(0);
+    const migrationsVsSchema = prismaCli(["migrate", "diff", "--from-migrations", "prisma/migrations", "--to-schema", "prisma/schema.prisma", "--exit-code"]);
+    expect(migrationsVsSchema.status, migrationsVsSchema.output).toBe(0);
+  });
+
+  it("keep the rules that only exist in SQL: triggers, CHECKs and the partial unique index", async () => {
+    const triggers = await query<{ n: string }>("SELECT tgname AS n FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1");
+    expect(triggers.map((r) => r.n)).toEqual(["source_file_immutable", "source_row_immutable"]);
+    const checks = await query<{ n: string }>(
+      `SELECT conname AS n FROM pg_constraint c JOIN pg_namespace s ON s.oid = c.connamespace
+       WHERE contype = 'c' AND nspname = 'public' ORDER BY 1`,
+    );
+    expect(checks.map((r) => r.n)).toEqual([
+      "decision_check", "decision_check1", "import_run_check", "import_run_status_check", "issue_severity_check",
+      "source_file_byte_size_check", "source_file_file_kind_check", "source_file_sha256_check",
+      "source_row_row_number_check",
+    ]);
+    const [idx] = await query<{ def: string }>(
+      "SELECT indexdef AS def FROM pg_indexes WHERE indexname = 'decision_one_active_per_issue'",
+    );
+    expect(idx.def).toMatch(/UNIQUE INDEX .* \(issue_id\) WHERE \(withdrawn_at IS NULL\)/);
+  });
+
+  it("roll back a failing migration completely and block further deploys until resolved", async () => {
+    await resetTestDatabase();
+    const { dir, config } = await migrationsCopy();
+    await cp(path.join(dir, "1_drop_legacy_schema_migrations"), path.join(dir, "2_broken"), { recursive: true });
+    await writeFile(path.join(dir, "2_broken/migration.sql"), "CREATE TABLE half_done (id int);\nTHIS IS NOT SQL;\n");
+
+    const first = prismaCli(["migrate", "deploy", "--config", config]);
+    expect(first.status).not.toBe(0);
+    expect(first.output).toMatch(/P3018/);
+    const [left] = await query<{ exists: boolean }>("SELECT to_regclass('half_done') IS NOT NULL AS exists");
+    expect(left.exists).toBe(false);
+
+    const second = prismaCli(["migrate", "deploy", "--config", config]);
+    expect(second.status).not.toBe(0);
+    expect(second.output).toMatch(/P3009/);
+  });
+
+  it("refuse (via verify-migrations) an applied migration that was edited or deleted", async () => {
+    await resetTestDatabase();
+    const { dir, config } = await migrationsCopy();
+    expect(prismaCli(["migrate", "deploy", "--config", config]).status).toBe(0);
+    const client = await testPgClient();
+    try {
+      expect(await findChangedMigrations(client, dir)).toEqual([]);
+      await appendFile(path.join(dir, "0_init/migration.sql"), "\n-- edited later\n");
+      await rm(path.join(dir, "1_drop_legacy_schema_migrations"), { recursive: true });
+      expect(await findChangedMigrations(client, dir)).toEqual([
+        "0_init: migration.sql was changed after it was applied; add a new migration instead",
+        "1_drop_legacy_schema_migrations: applied to the database but its migration.sql is missing",
+      ]);
+    } finally {
+      await client.end();
     }
   });
 
-  it("is a no-op when run again", async () => {
-    await migrate(pool);
-    const second = await migrate(pool);
-    expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toEqual(["001_lineage_issues_decisions.sql"]);
-  });
-
-  it("refuses to run when an applied migration file was changed", async () => {
-    const dir = await copyOfMigrations();
-    await migrate(pool, dir);
-    await appendFile(path.join(dir, "001_lineage_issues_decisions.sql"), "\n-- edited later\n");
-    await expect(migrate(pool, dir)).rejects.toThrow(/changed after it was applied/);
-  });
-
-  it("rolls back a failing migration completely and records nothing for it", async () => {
-    const dir = await copyOfMigrations();
-    await writeFile(
-      path.join(dir, "002_broken.sql"),
-      "CREATE TABLE half_done (id int);\nTHIS IS NOT SQL;\n",
-    );
-    await expect(migrate(pool, dir)).rejects.toThrow();
-    expect(await tableExists("half_done")).toBe(false);
-    const { rows } = await pool.query("SELECT version FROM schema_migrations ORDER BY version");
-    expect(rows.map((r) => r.version)).toEqual(["001"]);
-  });
-
-  it("rejects badly named migration files", async () => {
-    const dir = await copyOfMigrations();
-    await writeFile(path.join(dir, "2_no_padding.sql"), "SELECT 1;");
-    await expect(loadMigrationFiles(dir)).rejects.toThrow(/must look like 001_name.sql/);
+  it("verify-migrations passes on a clean database with nothing applied", async () => {
+    await resetTestDatabase();
+    const client = await testPgClient();
+    try {
+      expect(await findChangedMigrations(client)).toEqual([]);
+    } finally {
+      await client.end();
+    }
   });
 });

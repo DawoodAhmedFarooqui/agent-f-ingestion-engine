@@ -1,0 +1,124 @@
+// Prisma schema for the ingestion engine.
+//
+// Prisma's schema language cannot express everything the database enforces. These rules live
+// only in the SQL migrations (see prisma/migrations/0_init/migration.sql) and must be kept there:
+//   - CHECK constraints (import_run status/finished_at, sha256 format, allowed severities, ...)
+//   - triggers making source_file and source_row append-only (forbid_mutation)
+//   - the partial unique index decision_one_active_per_issue (one active decision per issue)
+// Foreign keys use NoAction to match the original SQL (Postgres default), not Prisma's defaults.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One execution of the ingestion command.
+model ImportRun {
+  id         BigInt    @id @default(autoincrement())
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(6)
+  /// running | succeeded | failed (CHECK in SQL)
+  status     String    @default("running")
+  command    String
+  error      String?
+
+  sourceFiles     SourceFile[]
+  issuesFirstSeen Issue[]      @relation("IssueFirstSeenRun")
+  issuesLastSeen  Issue[]      @relation("IssueLastSeenRun")
+
+  @@map("import_run")
+}
+
+/// A distinct file received, identified by content hash. Append-only (trigger in SQL).
+model SourceFile {
+  id               BigInt   @id @default(autoincrement())
+  sha256           String   @unique
+  fileName         String   @map("file_name")
+  /// partners | invoices | bank_transactions | fx_rates | chart_of_accounts (CHECK in SQL)
+  fileKind         String   @map("file_kind")
+  byteSize         BigInt   @map("byte_size")
+  encoding         String
+  firstImportRunId BigInt   @map("first_import_run_id")
+  receivedAt       DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  firstImportRun ImportRun   @relation(fields: [firstImportRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rows           SourceRow[]
+
+  @@map("source_file")
+}
+
+/// Every physical row exactly as received. Append-only (trigger in SQL).
+model SourceRow {
+  id           BigInt @id @default(autoincrement())
+  sourceFileId BigInt @map("source_file_id")
+  rowNumber    Int    @map("row_number")
+  rawText      String @map("raw_text")
+
+  sourceFile SourceFile       @relation(fields: [sourceFileId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  issues     IssueSourceRow[]
+
+  @@unique([sourceFileId, rowNumber])
+  @@map("source_row")
+}
+
+/// Something a rule found. The fingerprint keeps one row per issue across re-runs.
+model Issue {
+  id             BigInt   @id @default(autoincrement())
+  fingerprint    String   @unique
+  ruleId         String   @map("rule_id")
+  /// info | warning | error (CHECK in SQL)
+  severity       String
+  entityType     String   @map("entity_type")
+  entityKey      String   @map("entity_key")
+  message        String
+  details        Json     @default("{}")
+  firstSeenRunId BigInt   @map("first_seen_run_id")
+  lastSeenRunId  BigInt   @map("last_seen_run_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  firstSeenRun ImportRun        @relation("IssueFirstSeenRun", fields: [firstSeenRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lastSeenRun  ImportRun        @relation("IssueLastSeenRun", fields: [lastSeenRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sourceRows   IssueSourceRow[]
+  decisions    Decision[]
+
+  @@index([entityType, entityKey], map: "issue_entity_idx")
+  @@index([ruleId], map: "issue_rule_idx")
+  @@map("issue")
+}
+
+/// The exact source rows behind an issue.
+model IssueSourceRow {
+  issueId     BigInt @map("issue_id")
+  sourceRowId BigInt @map("source_row_id")
+
+  issue     Issue     @relation(fields: [issueId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sourceRow SourceRow @relation(fields: [sourceRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([issueId, sourceRowId])
+  @@map("issue_source_row")
+}
+
+/// The finance lead's answer to an issue. At most one active (not withdrawn) decision per
+/// issue, enforced by the partial unique index decision_one_active_per_issue in SQL.
+model Decision {
+  id              BigInt    @id @default(autoincrement())
+  issueId         BigInt    @map("issue_id")
+  decisionType    String    @map("decision_type")
+  payload         Json      @default("{}")
+  reason          String
+  decidedBy       String    @map("decided_by")
+  decidedAt       DateTime  @default(now()) @map("decided_at") @db.Timestamptz(6)
+  withdrawnAt     DateTime? @map("withdrawn_at") @db.Timestamptz(6)
+  withdrawnBy     String?   @map("withdrawn_by")
+  withdrawnReason String?   @map("withdrawn_reason")
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("decision")
+}

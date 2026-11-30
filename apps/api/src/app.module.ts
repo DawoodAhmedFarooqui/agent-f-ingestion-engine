@@ -1,0 +1,14 @@
+import { Module } from "@nestjs/common";
+import { HealthController } from "./health/health.controller.js";
+import { PrismaModule } from "./prisma/prisma.module.js";
+
+/**
+ * Root module. Feature modules are added when their section is built (ingestion, validation and
+ * issues, accounting, reconciliation, reporting, decisions). Parsing (src/parse) is deliberately
+ * not a Nest module: it is pure functions with no state or dependencies to inject.
+ */
+@Module({
+  imports: [PrismaModule],
+  controllers: [HealthController],
+})
+export class AppModule {}

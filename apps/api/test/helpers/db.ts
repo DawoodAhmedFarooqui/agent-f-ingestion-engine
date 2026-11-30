@@ -1,15 +1,38 @@
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
+import { PrismaClient } from "../../src/generated/prisma/client.js";
 
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://ingest:ingest@localhost:55432/ingest_test";
+export const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const PRISMA_CLI = createRequire(import.meta.url).resolve("prisma/build/index.js");
 
-/** Creates the test database if missing and returns a pool for it. */
-export async function createTestPool(): Promise<pg.Pool> {
-  const url = new URL(TEST_DATABASE_URL);
-  const dbName = url.pathname.slice(1);
+function assertTestDatabase(url: string): string {
+  const dbName = new URL(url).pathname.slice(1);
   if (!dbName.endsWith("_test")) {
     throw new Error(`Refusing to use "${dbName}" for tests: the database name must end in _test`);
   }
+  return dbName;
+}
+
+/** Runs the Prisma CLI against the test database (never the development database). */
+export function prismaCli(args: string[]): { status: number; output: string } {
+  assertTestDatabase(TEST_DATABASE_URL);
+  const r = spawnSync(process.execPath, [PRISMA_CLI, ...args], {
+    cwd: API_DIR,
+    env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL, PRISMA_HIDE_UPDATE_MESSAGE: "1" },
+    encoding: "utf8",
+  });
+  return { status: r.status ?? -1, output: `${r.stdout}${r.stderr}` };
+}
+
+/** Creates the test database if missing. */
+export async function ensureTestDatabase(): Promise<void> {
+  const dbName = assertTestDatabase(TEST_DATABASE_URL);
   const adminUrl = new URL(TEST_DATABASE_URL);
   adminUrl.pathname = "/postgres";
   const admin = new pg.Client({ connectionString: adminUrl.toString() });
@@ -20,12 +43,35 @@ export async function createTestPool(): Promise<pg.Pool> {
   } finally {
     await admin.end();
   }
-  return new pg.Pool({ connectionString: TEST_DATABASE_URL, max: 5 });
 }
 
-/** Drops everything in the test database so each test starts from an empty schema. */
-export async function resetSchema(pool: pg.Pool): Promise<void> {
-  const { rows } = await pool.query<{ db: string }>("SELECT current_database() AS db");
-  if (!rows[0].db.endsWith("_test")) throw new Error(`Refusing to reset non-test database ${rows[0].db}`);
-  await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+/** A plain pg client on the test database, for catalog queries and raw checks. */
+export async function testPgClient(): Promise<pg.Client> {
+  assertTestDatabase(TEST_DATABASE_URL);
+  const client = new pg.Client({ connectionString: TEST_DATABASE_URL });
+  await client.connect();
+  return client;
+}
+
+/** Drops everything in the test database. */
+export async function resetTestDatabase(): Promise<void> {
+  await ensureTestDatabase();
+  const client = await testPgClient();
+  try {
+    await client.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+  } finally {
+    await client.end();
+  }
+}
+
+/** Empty test database with all Prisma migrations applied. */
+export async function freshMigratedTestDatabase(): Promise<void> {
+  await resetTestDatabase();
+  const { status, output } = prismaCli(["migrate", "deploy"]);
+  if (status !== 0) throw new Error(`prisma migrate deploy failed:\n${output}`);
+}
+
+export function createTestPrisma(): PrismaClient {
+  assertTestDatabase(TEST_DATABASE_URL);
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: TEST_DATABASE_URL }) });
 }
