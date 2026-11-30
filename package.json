@@ -11,6 +11,7 @@
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
     "migrate": "npm run migrate -w apps/api",
+    "ingest": "npm run ingest -w apps/api --",
     "test": "npm test -w apps/api",
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",

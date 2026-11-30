@@ -192,6 +192,49 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
   every compiler used here (tsx, Vitest, TypeScript 7), so neither the Nest CLI nor SWC is needed. The build
   is plain `tsc`.
 
+## D-021: An import run is all-or-nothing
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** all files of one `ingest` command load in one database transaction.
+  - The run is first recorded as `running` in its own short transaction, so even a crash leaves a trace.
+  - Any file-level error rolls back everything from the run, which is then recorded as `failed` with the
+    reason.
+  - Unrecognised or missing files are refused before a run is created at all.
+- **Alternative:** a transaction per file, so that good files load even when another file fails.
+- **Reason:** the books should never be built from part of an export. It is also what the customer
+  document promises ("you never get half a load booked").
+
+## D-022: A file's identity is its content hash
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - Files whose sha256 has been seen before are skipped and reported with the run that first loaded them,
+    whatever their name.
+  - New content (the delta, or a re-exported file) is added next to earlier files and never overwrites them.
+  - Runs are serialised with a Postgres advisory lock. Without it, two concurrent runs of the same file fail
+    on the unique hash (tested).
+- **Reason:** re-runnable ingestion without duplicates, and every source row keeps pointing at the exact
+  bytes it came from.
+
+## D-023: Staging is a typed, append-only copy of the source rows
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - One staging table per file type; each staging row references exactly one `source_row`.
+  - All physical rows, including CSV headers and unparseable rows, are stored as source rows.
+  - Staging enforces no business uniqueness: duplicate and corrected invoices are kept, for validation (S4)
+    to resolve.
+  - Staging tables carry the same `forbid_mutation` triggers as `source_row`.
+- **Reason:** every later number can be traced from staging row to source row to file and run, and
+  staging can always be rebuilt from the evidence.
+
+## D-024: Unreadable rows become issues, not silent drops
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - A row that fails parsing is stored as a source row, gets no staging row, and is recorded as an issue
+    (`PARSE_ROW_INVALID`, severity error). The issue lists every field error and links to the row.
+  - The issue fingerprint is file sha256 plus row number, so re-runs do not duplicate it.
+  - The run still succeeds, and the CLI reports how many rows could not be read.
+- **Reason:** one bad row should not block the rest of the file (D-014), but it must stay visible to the
+  finance lead.
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)

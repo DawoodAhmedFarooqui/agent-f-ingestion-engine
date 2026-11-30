@@ -27,6 +27,8 @@ model ImportRun {
   status     String    @default("running")
   command    String
   error      String?
+  /// Per-file outcome of the run (loaded / skipped, counts), written when the run finishes.
+  summary    Json?
 
   sourceFiles     SourceFile[]
   issuesFirstSeen Issue[]      @relation("IssueFirstSeenRun")
@@ -47,8 +49,9 @@ model SourceFile {
   firstImportRunId BigInt   @map("first_import_run_id")
   receivedAt       DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
 
-  firstImportRun ImportRun   @relation(fields: [firstImportRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  firstImportRun ImportRun         @relation(fields: [firstImportRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   rows           SourceRow[]
+  bankStatement  StgBankStatement?
 
   @@map("source_file")
 }
@@ -60,8 +63,13 @@ model SourceRow {
   rowNumber    Int    @map("row_number")
   rawText      String @map("raw_text")
 
-  sourceFile SourceFile       @relation(fields: [sourceFileId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  issues     IssueSourceRow[]
+  sourceFile         SourceFile          @relation(fields: [sourceFileId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  issues             IssueSourceRow[]
+  stgPartner         StgPartner?
+  stgInvoice         StgInvoice?
+  stgBankTransaction StgBankTransaction?
+  stgFxRate          StgFxRate?
+  stgAccount         StgAccount?
 
   @@unique([sourceFileId, rowNumber])
   @@map("source_row")
@@ -121,4 +129,117 @@ model Decision {
   issue Issue @relation(fields: [issueId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("decision")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Staging: a typed copy of each successfully parsed source row, one staging row per source row.
+// No business uniqueness here (duplicate and corrected invoices are real data, resolved later in
+// validation). Append-only, like source_row (forbid_mutation triggers in the SQL migration).
+// Amounts are integer cents; FX rates are integers scaled by 10^6.
+// ---------------------------------------------------------------------------------------------
+
+model StgPartner {
+  id             BigInt   @id @default(autoincrement())
+  sourceRowId    BigInt   @unique @map("source_row_id")
+  partnerNo      String   @map("partner_no")
+  name           String
+  nameWasTrimmed Boolean  @map("name_was_trimmed")
+  type           String
+  country        String?
+  vatId          String?  @map("vat_id")
+  iban           String?
+  email          String?
+  contactPerson  String?  @map("contact_person")
+  city           String?
+  createdDate    DateTime @map("created_date") @db.Date
+
+  sourceRow SourceRow @relation(fields: [sourceRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([partnerNo])
+  @@map("stg_partner")
+}
+
+model StgInvoice {
+  id                BigInt   @id @default(autoincrement())
+  sourceRowId       BigInt   @unique @map("source_row_id")
+  invoiceNo         String   @map("invoice_no")
+  partnerNo         String   @map("partner_no")
+  invoiceDate       DateTime @map("invoice_date") @db.Date
+  /// DE (DD.MM.YYYY) or ISO (YYYY-MM-DD): the format the export used for this row
+  invoiceDateFormat String   @map("invoice_date_format")
+  dueDate           DateTime @map("due_date") @db.Date
+  currency          String
+  netCents          BigInt   @map("net_cents")
+  vatRatePercent    Int      @map("vat_rate_percent")
+  vatCents          BigInt   @map("vat_cents")
+  grossCents        BigInt   @map("gross_cents")
+  /// invoice | credit_note
+  kind              String
+  description       String
+  /// open | corrected (as exported)
+  status            String
+
+  sourceRow SourceRow @relation(fields: [sourceRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([invoiceNo])
+  @@index([partnerNo])
+  @@map("stg_invoice")
+}
+
+/// Statement-level fields of a bank_transactions file (one per file, not per row).
+model StgBankStatement {
+  id           BigInt @id @default(autoincrement())
+  sourceFileId BigInt @unique @map("source_file_id")
+  accountIban  String @map("account_iban")
+  currency     String
+
+  sourceFile SourceFile @relation(fields: [sourceFileId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("stg_bank_statement")
+}
+
+model StgBankTransaction {
+  id               BigInt   @id @default(autoincrement())
+  sourceRowId      BigInt   @unique @map("source_row_id")
+  transactionId    String   @map("transaction_id")
+  bookingDate      DateTime @map("booking_date") @db.Date
+  valueDate        DateTime @map("value_date") @db.Date
+  /// Signed, in the transaction's own currency: positive = money in
+  amountCents      BigInt   @map("amount_cents")
+  currency         String
+  counterpartyName String   @map("counterparty_name")
+  counterpartyIban String?  @map("counterparty_iban")
+  reference        String
+
+  sourceRow SourceRow @relation(fields: [sourceRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([transactionId])
+  @@map("stg_bank_transaction")
+}
+
+model StgFxRate {
+  id               BigInt   @id @default(autoincrement())
+  sourceRowId      BigInt   @unique @map("source_row_id")
+  date             DateTime @db.Date
+  currency         String
+  /// Units of currency per 1 EUR, scaled by 10^6
+  ratePerEurScaled BigInt   @map("rate_per_eur_scaled")
+
+  sourceRow SourceRow @relation(fields: [sourceRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([currency, date])
+  @@map("stg_fx_rate")
+}
+
+model StgAccount {
+  id          BigInt @id @default(autoincrement())
+  sourceRowId BigInt @unique @map("source_row_id")
+  account     String
+  name        String
+  type        String
+
+  sourceRow SourceRow @relation(fields: [sourceRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([account])
+  @@map("stg_account")
 }

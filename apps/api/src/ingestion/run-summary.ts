@@ -1,0 +1,52 @@
+import type { FileKind } from "./source-files.js";
+
+export interface FileSummary {
+  fileName: string;
+  kind: FileKind;
+  sha256: string;
+  /** loaded: new content, stored now. skipped: these exact bytes were loaded before. */
+  status: "loaded" | "skipped";
+  sourceFileId: number;
+  /** For skipped files: the run that first loaded this content. */
+  firstLoadedInRun?: number;
+  encoding?: string;
+  /** Data rows in the file (header excluded). */
+  rows: number;
+  /** Rows that parsed and were written to staging. */
+  staged: number;
+  /** Rows that could not be parsed; each is an issue linked to its source row. */
+  rowErrors: number;
+}
+
+export interface RunSummary {
+  runId: number;
+  files: FileSummary[];
+}
+
+/** Plain-text table for the CLI. */
+export function formatRunSummary(s: RunSummary): string {
+  const header = ["file", "kind", "status", "rows", "staged", "row errors"];
+  const body = s.files.map((f) => [
+    f.fileName,
+    f.kind,
+    f.status === "skipped" ? `skipped (already loaded in run #${f.firstLoadedInRun})` : "loaded",
+    String(f.rows),
+    String(f.staged),
+    String(f.rowErrors),
+  ]);
+  const widths = header.map((h, i) => Math.max(h.length, ...body.map((r) => r[i].length)));
+  const numeric = [false, false, false, true, true, true];
+  const line = (cells: string[]) =>
+    "  " + cells.map((c, i) => (numeric[i] ? c.padStart(widths[i]) : c.padEnd(widths[i]))).join("  ").trimEnd();
+
+  const loaded = s.files.filter((f) => f.status === "loaded").length;
+  const rowErrors = s.files.reduce((n, f) => n + f.rowErrors, 0);
+  return [
+    `Import run #${s.runId} succeeded: ${loaded} file(s) loaded, ${s.files.length - loaded} skipped.`,
+    line(header),
+    ...body.map(line),
+    rowErrors > 0
+      ? `${rowErrors} row(s) could not be read. They are stored as source rows and listed as issues (rule PARSE_ROW_INVALID).`
+      : "Every row was read.",
+  ].join("\n");
+}

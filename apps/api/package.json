@@ -9,6 +9,7 @@
     "start": "node dist/main.js",
     "migrate": "tsx src/prisma/verify-migrations.ts && prisma migrate deploy",
     "migrate:dev": "prisma migrate dev",
+    "ingest": "tsx src/cli/ingest.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

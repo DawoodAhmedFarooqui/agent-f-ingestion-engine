@@ -63,6 +63,7 @@ describe("prisma migrations", () => {
     );
     expect(tables.map((r) => r.t)).toEqual([
       "_prisma_migrations", "decision", "import_run", "issue", "issue_source_row", "source_file", "source_row",
+      "stg_account", "stg_bank_statement", "stg_bank_transaction", "stg_fx_rate", "stg_invoice", "stg_partner",
     ]);
   });
 
@@ -81,7 +82,10 @@ describe("prisma migrations", () => {
 
   it("keep the rules that only exist in SQL: triggers, CHECKs and the partial unique index", async () => {
     const triggers = await query<{ n: string }>("SELECT tgname AS n FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1");
-    expect(triggers.map((r) => r.n)).toEqual(["source_file_immutable", "source_row_immutable"]);
+    expect(triggers.map((r) => r.n)).toEqual([
+      "source_file_immutable", "source_row_immutable", "stg_account_immutable", "stg_bank_statement_immutable",
+      "stg_bank_transaction_immutable", "stg_fx_rate_immutable", "stg_invoice_immutable", "stg_partner_immutable",
+    ]);
     const checks = await query<{ n: string }>(
       `SELECT conname AS n FROM pg_constraint c JOIN pg_namespace s ON s.oid = c.connamespace
        WHERE contype = 'c' AND nspname = 'public' ORDER BY 1`,
