@@ -1,0 +1,26 @@
+account,name,type
+1200,Forderungen aus Lieferungen und Leistungen,asset
+1800,Bank,asset
+1406,Abziehbare Vorsteuer 19 %,asset
+3300,Verbindlichkeiten aus Lieferungen und Leistungen,liability
+3806,Umsatzsteuer 19 %,liability
+3801,Umsatzsteuer 7 %,liability
+4400,Erlöse 19 % USt,revenue
+4300,Erlöse 7 % USt,revenue
+4125,Steuerfreie innergemeinschaftliche Lieferungen,revenue
+4120,Steuerfreie Umsätze Drittland,revenue
+5400,Wareneingang 19 % Vorsteuer,expense
+6310,Miete,expense
+6320,Heizung und Nebenkosten,expense
+6520,Kfz-Versicherungen,expense
+6530,Laufende Kfz-Betriebskosten,expense
+6600,Werbekosten,expense
+6640,Bewirtungskosten,expense
+6805,Telefon,expense
+6815,Bürobedarf,expense
+6825,Rechts- und Beratungskosten,expense
+6827,Abschluss- und Prüfungskosten,expense
+6835,Mieten für Einrichtungen,expense
+6837,Aufwendungen für Software-Lizenzen,expense
+6855,Nebenkosten des Geldverkehrs,expense
+6300,Sonstige betriebliche Aufwendungen,expense

@@ -1,0 +1,162 @@
+partner_no,name,type,country,vat_id,iban,email,contact_person,city,created
+K00001,Müller Technik KG,customer,DE,DE354357005,DE47471867224898293829,buchhaltung@müller-1.example,Ben Groß,Dresden,30.12.2025
+K00002,Hoffmann Metall GmbH,customer,AT,ATU128219482,AT48511925524761269847,buchhaltung@hoffmann-2.example,Lukas Meyer,,30.01.2023
+K00003,Meyer Technik AG,customer,DE,DE567034429,DE98829184241503575480,buchhaltung@meyer-3.example,Emma Meyer,Leipzig,17.03.2024
+K00004,Hoffmann Service GmbH,customer,DE,DE783231757,DE66784035631200247506,buchhaltung@hoffmann-4.example,Emma Fischer,Kiel,10.02.2025
+K00005,Groß Service AG,customer,DE,DE976038811,DE15592424983590049661,buchhaltung@groß-5.example,Sofia Groß,Ulm,13.06.2023
+K00006,Becker Logistik e.K.,customer,DE,DE235409512,DE43448538998311896002,buchhaltung@becker-6.example,Ben Hoffmann,Köln,23.05.2025
+K00007,Wagner Technik KG,customer,DE,DE744454544,DE86587574357447506750,buchhaltung@wagner-7.example,Noah Schulz,Köln,04.01.2024
+K00008,Hoffmann Werk GmbH,customer,DE,DE673113697,DE27810861594858734810,buchhaltung@hoffmann-8.example,Mia Hoffmann,Lübeck,07.06.2024
+K00009,Fischer Holz GmbH,customer,DE,DE408238734,DE86771542501702785603,buchhaltung@fischer-9.example,Mia Weber,Ulm,18.08.2023
+K00010,Hoffmann Technik e.K.,customer,DE,DE393767931,DE44178748003667607706,buchhaltung@hoffmann-10.example,Paul Schmidt,Leipzig,09.11.2024
+K00011,Becker Systeme e.K.,customer,DE,DE666181902,DE56264354611281721099,buchhaltung@becker-11.example,Lina Köhler,Leipzig,26.06.2025
+K00012,Schneider Bau GmbH & Co. KG,customer,DE,DE844912917,DE52858010214129468438,buchhaltung@schneider-12.example,Jonas Müller,Lübeck,13.02.2023
+K00013,Müller Service e.K.,customer,DE,DE582153861,DE47252867402750161561,buchhaltung@müller-13.example,Felix Wagner,Köln,28.01.2024
+K00014,Meyer Bau e.K.,customer,DE,DE620356957,DE76687954638490595871,buchhaltung@meyer-14.example,Paul Fischer,Bremen,31.07.2024
+K00015,Schulz Handel KG,customer,DE,DE336033003,DE82820459509765748674,buchhaltung@schulz-15.example,Ben Hoffmann,Leipzig,25.08.2023
+K00016,Schneider Logistik KG,customer,DE,DE841164482,DE38402544367030861625,buchhaltung@schneider-16.example,Jonas Schneider,Lübeck,02.05.2023
+K00017,Schulz Systeme GmbH,customer,DE,DE170355917,DE27268586353987014516,buchhaltung@schulz-17.example,Noah Fischer,Leipzig,30.07.2024
+K00018,Müller Metall GmbH,customer,,DE864066019,DE38608874311125506498,buchhaltung@müller-18.example,Emma Groß,Köln,07.09.2025
+K00019,Schmidt Logistik KG,customer,DE,DE383764294,DE52471486209542394439,buchhaltung@schmidt-19.example,Paul Wagner,Kiel,21.12.2025
+K00020,Schmidt Logistik GmbH & Co. KG,customer,AT,ATU575960085,AT58233611160757123001,buchhaltung@schmidt-20.example,Mia Schulz,,05.01.2023
+K00021,Hoffmann Technik GmbH,customer,AT,ATU546028343,AT51724292054297393859,buchhaltung@hoffmann-21.example,Mia Köhler,,21.07.2024
+K00022,Groß Bau GmbH & Co. KG,customer,DE,DE208319388,DE16001692842618159541,buchhaltung@groß-22.example,Jonas Meyer,Kiel,12.08.2024
+K00023,Weber Montage GmbH & Co. KG,customer,DE,DE100325612,DE36680456079226940231,buchhaltung@weber-23.example,Emma Müller,Köln,07.07.2025
+K00024,Fischer Logistik KG,customer,DE,DE121443554,DE33875422879677347208,buchhaltung@fischer-24.example,Felix Köhler,Kiel,24.08.2025
+K00025,Müller Service AG,customer,DE,DE350157054,DE44548908800672902129,buchhaltung@müller-25.example,Lukas Schmidt,Bremen,21.12.2025
+K00026,Wagner Handel GmbH,customer,DE,DE106795560,DE45456913855753434292,buchhaltung@wagner-26.example,Emma Müller,Köln,26.04.2024
+K00027,Weber Handel GmbH,customer,DE,DE824176778,DE16399560218534018255,buchhaltung@weber-27.example,Emma Groß,Ulm,29.06.2023
+K00028,Schulz Holz GmbH & Co. KG,customer,DE,DE419676195,DE42722218377891493275,buchhaltung@schulz-28.example,Lina Schmidt,Görlitz,02.06.2024
+K00029,Meyer Montage GmbH & Co. KG,customer,AT,ATU700749239,AT18642234694043307369,buchhaltung@meyer-29.example,Jonas Schulz,,24.04.2025
+K00030,Weber Montage KG,customer,DE,DE096758862,DE90305672182335687649,buchhaltung@weber-30.example,Felix Becker,Dresden,08.07.2024
+K00031,Fischer Bau e.K.,customer,DE,DE198073111,DE92229568144592366461,buchhaltung@fischer-31.example,Emma Hoffmann,Köln,31.12.2023
+K00032,Müller Montage e.K.,customer,DE,DE890624558,DE46613927687703536145,buchhaltung@müller-32.example,Anna Schulz,Ulm,08.10.2025
+K00033,Schmidt Montage KG,customer,AT,ATU237109444,AT32714555862154346869,buchhaltung@schmidt-33.example,Lukas Schneider,,31.12.2023
+K00034,Wagner Technik GmbH & Co. KG,customer,DE,DE152161217,DE93000563145609609263,buchhaltung@wagner-34.example,Mia Becker,Lübeck,30.09.2025
+K00035,Weber Systeme e.K.,customer,DE,DE194922408,DE56478922077183828355,buchhaltung@weber-35.example,Jonas Fischer,Bremen,13.05.2023
+K00036,Becker Bau GmbH,customer,FR,FR952130272,FR88033116237105427739,buchhaltung@becker-36.example,Ben Hoffmann,,24.03.2024
+K00037,Meyer Metall KG,customer,DE,DE220513877,DE69239783581778403737,buchhaltung@meyer-37.example,Anna Schneider,Lübeck,21.07.2023
+K00038,Köhler Technik e.K.,customer,DK,DK100551538,DK44629240457220196046,buchhaltung@köhler-38.example,Ben Weber,,22.05.2023
+K00039,Meyer Metall GmbH,customer,DE,DE813420938,DE40543313211386940192,buchhaltung@meyer-39.example,Jonas Schmidt,Görlitz,18.07.2024
+K00040,Becker Logistik GmbH & Co. KG,customer,DE,DE368504081,DE70817893038271850900,buchhaltung@becker-40.example,Mia Müller,Leipzig,26.08.2024
+K00041,Köhler Metall AG,customer,DE,DE206983024,DE85871918974257688129,buchhaltung@köhler-41.example,Ben Wagner,Hamburg,31.05.2024
+K00042,Groß Holz GmbH,customer,DE,DE193621164,DE24199235867533801741,buchhaltung@groß-42.example,Lina Schneider,Hamburg,07.02.2024
+K00043,Wagner Handel e.K.,customer,DE,DE12345,DE31321809004723746227,buchhaltung@wagner-43.example,Lina Fischer,Ulm,03.12.2024
+K00044,Wagner Holz KG,customer,DE,DE122175413,DE73017957002658396943,buchhaltung@wagner-44.example,Noah Müller,Würzburg,22.04.2023
+K00045,Weber Logistik GmbH,customer,DE,DE573305475,DE82216274877942218142,buchhaltung@weber-45.example,Anna Weber,Ulm,26.03.2024
+K00046,Fischer Holz e.K.,customer,DE,DE294657075,DE15920205617186904241,buchhaltung@fischer-46.example,Emma Schmidt,Bremen,29.08.2024
+K00047,Köhler Systeme e.K.,customer,DE,DE727017679,DE65003882356552793348,buchhaltung@köhler-47.example,Emma Meyer,Hamburg,27.05.2025
+K00048,Meyer Technik AG,customer,DE,DE198052049,DE67416644269575272820,buchhaltung@meyer-48.example,Lukas Köhler,Görlitz,12.10.2024
+K00049,Müller Werk AG,customer,DE,DE456284065,DE12776349010215145660,buchhaltung@müller-49.example,Jonas Schmidt,Köln,17.10.2023
+K00050,Meyer Werk GmbH & Co. KG,customer,DE,DE972626638,DE47850715837514332936,buchhaltung@meyer-50.example,Noah Fischer,Kiel,20.10.2024
+K00051,Köhler Holz GmbH,customer,AT,ATU792055465,AT84879068963798373776,buchhaltung@köhler-51.example,Lukas Köhler,,11.04.2025
+K00052,Hoffmann Logistik e.K.,customer,DE,DE757876129,DE77843930076087598131,buchhaltung@hoffmann-52.example,Ben Becker,Würzburg,25.12.2023
+K00053,Köhler Metall GmbH,customer,DE,DE143738910,DE24244225136845220713,buchhaltung@köhler-53.example,Lea Weber,Hamburg,03.11.2023
+K00054,Hoffmann Technik e.K.,customer,NL,NL600937302,NL11657946255777460963,buchhaltung@hoffmann-54.example,Lukas Meyer,,30.08.2025
+K00055,Groß Service GmbH & Co. KG,customer,DE,DE959394861,DE89908978319630240566,buchhaltung@groß-55.example,Paul Hoffmann,Lübeck,15.11.2024
+K00056,Müller Bau GmbH & Co. KG,customer,DE,DE526861412,DE33727877587838777846,buchhaltung@müller-56.example,Sofia Köhler,Hamburg,24.11.2025
+K00057,Müller Montage KG,customer,DE,DE089624760,DE85896564364645288673,buchhaltung@müller-57.example,Paul Weber,Köln,29.03.2023
+K00058,Schneider Werk e.K.,customer,DE,DE490552600,DE44451072235245396375,buchhaltung@schneider-58.example,Ben Weber,Köln,27.09.2023
+K00059,Schneider Metall AG,customer,FR,n/a,FR52898694282839315881,buchhaltung@schneider-59.example,Lea Hoffmann,,30.08.2023
+K00060,Müller Logistik GmbH,customer,PL,PL978732495,PL45889912642179083617,buchhaltung@müller-60.example,Emma Schneider,,14.11.2024
+K00061,Schneider Bau e.K.,customer,DE,DE073803456,DE59248569496645059685,buchhaltung@schneider-61.example,Noah Müller,Kiel,07.05.2024
+K00062,Schmidt Logistik KG,customer,DE,DE280398698,DE58565364704898150239,buchhaltung@schmidt-62.example,Noah Hoffmann,Dresden,01.02.2023
+K00063,Wagner Systeme AG,customer,DE,DE721516832,DE91895768628100774977,buchhaltung@wagner-63.example,Noah Meyer,Würzburg,20.10.2023
+K00064,Fischer Handel AG,customer,DE,DE490079589,DE75148793247659931815,buchhaltung@fischer-64.example,Mia Meyer,Leipzig,22.02.2023
+K00065,Köhler Logistik KG,customer,NL,NL175239499,NL28606115548011807942,buchhaltung@köhler-65.example,Noah Schulz,,22.05.2023
+K00066,Becker Werk KG,customer,DE,DE352929316,DE16215079921844669166,buchhaltung@becker-66.example,Lea Hoffmann,Hamburg,28.04.2025
+K00067,Meyer Werk e.K.,customer,DE,DE166945440,DE78042736701693442547,buchhaltung@meyer-67.example,Lina Groß,Leipzig,08.03.2023
+K00068,Schulz Holz e.K.,customer,DE,DE085916170,DE57553544382936204810,buchhaltung@schulz-68.example,Lukas Groß,Görlitz,30.11.2023
+K00069,Hoffmann Metall AG,customer,DE,DE720242825,DE58854810902693970635,buchhaltung@hoffmann-69.example,Lukas Schulz,Hamburg,07.06.2025
+K00070,Schulz Service KG,customer,DE,DE205101462,DE66277914277407795837,buchhaltung@schulz-70.example,Jonas Köhler,Kiel,08.09.2023
+K00071,Wagner Technik GmbH,customer,DE,DE873047422,DE16673906165700314735,buchhaltung@wagner-71.example,Emma Weber,Ulm,26.12.2024
+K00072,Schneider Logistik e.K.,customer,DE,DE872036231,DE24708790034723770969,buchhaltung@schneider-72.example,Noah Schmidt,Ulm,16.10.2023
+K00073,Köhler Technik GmbH & Co. KG,customer,DE,DE656790396,DE18783566860001992182,buchhaltung@köhler-73.example,Lina Fischer,Dresden,03.10.2025
+K00074,Weber Logistik AG,customer,DE,DE935637347,DE67209559810935476982,buchhaltung@weber-74.example,Lukas Groß,Görlitz,22.01.2025
+K00075,Schneider Technik KG,customer,DE,DE922184370,DE67113591542130349400,buchhaltung@schneider-75.example,Lina Hoffmann,Dresden,06.04.2023
+K00076,Müller Technik GmbH,customer,DE,DE069430464,DE53176878855629315300,buchhaltung@müller-76.example,Ben Groß,Bremen,03.12.2024
+K00077,Köhler Metall e.K.,customer,DE,DE248069633,DE29515533679940194706,buchhaltung@köhler-77.example,Jonas Meyer,Görlitz,14.10.2024
+K00078,Schulz Service GmbH,customer,DE,DE707673428,DE38986966951719437948,buchhaltung@schulz-78.example,Sofia Meyer,Köln,29.08.2024
+K00079,Schneider Technik e.K.,customer,DE,DE585035208,DE57805387884755152580,buchhaltung@schneider-79.example,Emma Schneider,Würzburg,04.09.2024
+K00080,Schneider Technik GmbH & Co. KG,customer,DE,DE203925803,DE14397183395285531149,buchhaltung@schneider-80.example,Lea Wagner,Dresden,21.04.2024
+K00081,Becker Handel KG,customer,DE,DE566301720,DE11476363427126310714,buchhaltung@becker-81.example,Lina Hoffmann,Ulm,28.12.2025
+K00082,Schmidt Handel GmbH & Co. KG,customer,DE,DE475743698,DE55897002262094737689,buchhaltung@schmidt-82.example,Anna Schneider,Hamburg,24.07.2023
+K00083,Weber Bau GmbH,customer,DE,DE770039084,DE28312830879739758219,buchhaltung@weber-83.example,Lina Köhler,Ulm,02.12.2024
+K00084,Wagner Systeme AG,customer,DE,DE512793046,DE84239145719291900730,buchhaltung@wagner-84.example,Sofia Hoffmann,Dresden,09.03.2024
+K00085,Becker Handel AG,customer,DE,DE300041279,DE57861071741885249140,buchhaltung@becker-85.example,Ben Meyer,Hamburg,30.10.2024
+K00086,Schmidt Bau GmbH,customer,FR,FR129020002,FR90686336589862112741,buchhaltung@schmidt-86.example,Emma Becker,,15.11.2025
+K00087,Weber Systeme AG,customer,DE,DE211023752,DE76942941907663363880,buchhaltung@weber-87.example,Anna Weber,Ulm,06.09.2025
+K00088,Meyer Montage KG,customer,DE,DE593521880,DE14948627679949068924,buchhaltung@meyer-88.example,Lea Schneider,Köln,03.06.2025
+K00089,Hoffmann Metall e.K.,customer,DE,DE802674105,DE79718787608947546124,buchhaltung@hoffmann-89.example,Lukas Meyer,Hamburg,12.07.2023
+K00090,Becker Holz e.K.,customer,DE,DE459094901,DE75523994874185386276,buchhaltung@becker-90.example,Lukas Köhler,Bremen,26.07.2023
+K00091,Schneider Montage GmbH & Co. KG,customer,DE,DE313821267,DE30127363915231266542,buchhaltung@schneider-91.example,Noah Hoffmann,Köln,29.07.2025
+K00092,Meyer Logistik GmbH & Co. KG,customer,FR,FR856506966,FR95475517179222998826,buchhaltung@meyer-92.example,Ben Schmidt,,16.09.2023
+K00093,Becker Bau GmbH,customer,DE,DE337836928,DE93102342916764703326,buchhaltung@becker-93.example,Mia Weber,Görlitz,11.08.2023
+K00094,Groß Metall e.K.,customer,DE,DE299501103,DE26434125527874560847,buchhaltung@groß-94.example,Mia Schmidt,Würzburg,21.11.2024
+K00095,Fischer Bau GmbH & Co. KG,customer,PL,PL339268137,PL63669081604372294062,buchhaltung@fischer-95.example,Jonas Weber,,23.09.2023
+K00096,Hoffmann Bau e.K.,customer,DE,DE706727701,DE48511896752847352520,buchhaltung@hoffmann-96.example,Ben Schneider,Kiel,12.08.2024
+K00097,Köhler Metall e.K.,customer,AT,ATU969149586,AT81377386400118211256,buchhaltung@köhler-97.example,Jonas Hoffmann,,11.12.2025
+K00098,Schulz Montage KG,customer,DE,DE332495088,DE94110564128690539893,buchhaltung@schulz-98.example,Sofia Weber,Lübeck,09.10.2023
+K00099,Fischer Montage e.K.,customer,DE,DE760846810,DE31834584629760604290,buchhaltung@fischer-99.example,Sofia Meyer,Ulm,25.05.2025
+K00100,Wagner Metall KG,customer,DE,DE184257075,DE34402326279306696505,buchhaltung@wagner-100.example,Lea Hoffmann,Dresden,08.08.2025
+L00101,Weber Service GmbH & Co. KG,supplier,DE,DE778976145,DE65923461695056139399,buchhaltung@weber-101.example,Felix Groß,Würzburg,20.06.2023
+L00102,Müller Bau e.K.,supplier,DE,DE884591384,DE97135289236169433486,buchhaltung@müller-102.example,Sofia Hoffmann,Kiel,22.03.2025
+L00103,Weber Logistik GmbH,supplier,DE,DE055143434,DE70832939084079823819,buchhaltung@weber-103.example,Lukas Wagner,Bremen,14.04.2024
+L00104,Wagner Service AG,supplier,DE,DE821178430,DE35134438647959353092,buchhaltung@wagner-104.example,Lea Hoffmann,Köln,13.12.2025
+L00105,Schneider Metall AG,supplier,DE,DE155085706,DE92611064368029949007,buchhaltung@schneider-105.example,Lina Meyer,Dresden,12.01.2024
+L00106,Schulz Montage GmbH,supplier,DE,DE917368401,DE71924052011766113953,buchhaltung@schulz-106.example,Sofia Groß,Görlitz,07.08.2023
+L00107,Meyer Technik e.K.,supplier,DE,DE399671496,DE94472235061210343351,buchhaltung@meyer-107.example,Paul Fischer,Kiel,28.12.2024
+L00108,Schmidt Systeme e.K.,supplier,DE,DE897298855,DE80680624875635277202,buchhaltung@schmidt-108.example,Jonas Wagner,Kiel,15.04.2025
+L00109,Becker Werk GmbH,supplier,DE,DE863301441,DE77733554970711049203,buchhaltung@becker-109.example,Lea Wagner,Leipzig,07.11.2025
+L00110,Schneider Metall AG,supplier,DE,DE862932625,DE87564857625544981340,buchhaltung@schneider-110.example,Lina Groß,Ulm,05.12.2023
+L00111,Hoffmann Handel e.K.,supplier,DE,DE478111932,DE54350564673966959895,buchhaltung@hoffmann-111.example,Paul Weber,Hamburg,02.09.2024
+L00112,Meyer Systeme GmbH & Co. KG,supplier,DE,DE845238940,DE17599296512366537449,buchhaltung@meyer-112.example,Anna Groß,Bremen,21.03.2023
+L00113,Hoffmann Handel e.K.,supplier,DE,DE642221155,DE53324846258148285884,buchhaltung@hoffmann-113.example,Lea Groß,Hamburg,15.11.2024
+L00114,Köhler Montage GmbH & Co. KG,supplier,DE,DE105438593,DE48988480655056053121,buchhaltung@köhler-114.example,Jonas Hoffmann,Hamburg,16.07.2025
+L00115,Schmidt Systeme GmbH,supplier,DE,DE795715915,DE14620411272247560658,buchhaltung@schmidt-115.example,Jonas Hoffmann,Hamburg,09.07.2023
+L00116,Hoffmann Logistik GmbH & Co. KG,supplier,DE,DE728825950,DE89801831119031422852,buchhaltung@hoffmann-116.example,Noah Hoffmann,Lübeck,10.12.2025
+L00117,Weber Service KG,supplier,DE,DE378740141,DE59967035106699740960,buchhaltung@weber-117.example,Lina Becker,Kiel,20.01.2025
+L00118,Wagner Werk GmbH & Co. KG,supplier,DE,DE933580984,DE87458644401888358223,buchhaltung@wagner-118.example,Lina Schmidt,Dresden,16.04.2023
+L00119,Schmidt Metall KG,supplier,DE,DE056574800,DE52584857478710608124,buchhaltung@schmidt-119.example,Sofia Hoffmann,Ulm,09.08.2024
+L00120,Hoffmann Bau GmbH,supplier,DE,DE438932009,DE55643555967177123911,buchhaltung@hoffmann-120.example,Mia Weber,Bremen,17.06.2023
+L00121,Wagner Holz GmbH & Co. KG,supplier,DE,DE111129656,DE45003195952465303392,buchhaltung@wagner-121.example,Sofia Schulz,Köln,08.03.2025
+L00122,Groß Systeme e.K.,supplier,DE,DE026306930,DE14658043483623468298,buchhaltung@groß-122.example,Ben Köhler,Leipzig,21.03.2024
+L00123,Weber Handel AG,supplier,DE,DE989103283,DE31186935533651736408,buchhaltung@weber-123.example,Lina Schmidt,Würzburg,19.06.2025
+L00124,Weber Metall AG,supplier,DE,DE564120283,DE89518615295302134331,buchhaltung@weber-124.example,Emma Köhler,Leipzig,13.04.2025
+L00125,Weber Logistik KG,supplier,DE,DE388500580,DE38364156727657077716,buchhaltung@weber-125.example,Lukas Wagner,Ulm,17.12.2025
+L00126,Köhler Bau GmbH,supplier,DE,DE281699775,DE33599673619853700094,buchhaltung@köhler-126.example,Anna Schneider,Leipzig,13.08.2025
+L00127,Becker Montage GmbH,supplier,DE,DE712393622,DE76972025883255483579,buchhaltung@becker-127.example,Lea Groß,Würzburg,16.11.2023
+L00128,Schneider Metall GmbH,supplier,DE,DE861506967,DE80639873552292982915,buchhaltung@schneider-128.example,Jonas Groß,Bremen,13.04.2025
+L00129,Wagner Montage AG,supplier,DE,DE899248089,DE61575649584114356815,buchhaltung@wagner-129.example,Sofia Fischer,Görlitz,11.03.2025
+L00130,Fischer Holz GmbH,supplier,DE,DE861461069,DE20308685976481825211,buchhaltung@fischer-130.example,Sofia Schneider,Ulm,17.12.2023
+L00131,Weber Montage KG,supplier,DE,DE754909691,DE73074261272266638908,buchhaltung@weber-131.example,Lea Meyer,Bremen,30.07.2025
+L00132,Meyer Metall AG,supplier,DE,DE625964361,DE65931586881195973262,buchhaltung@meyer-132.example,Ben Becker,Leipzig,31.01.2023
+L00133,Meyer Technik GmbH,supplier,DE,DE815912560,DE22994824274686882271,buchhaltung@meyer-133.example,Ben Hoffmann,Lübeck,30.07.2023
+L00134,Schmidt Werk GmbH & Co. KG,supplier,DE,DE714370818,DE40011045263086392475,buchhaltung@schmidt-134.example,Emma Köhler,Dresden,09.01.2024
+L00135,Schmidt Logistik KG,supplier,DE,DE236202866,DE57066433151299490536,buchhaltung@schmidt-135.example,Lukas Becker,Leipzig,16.09.2025
+L00136,Fischer Montage KG,supplier,DE,DE793786922,DE13620818392580629371,buchhaltung@fischer-136.example,Noah Groß,Ulm,17.09.2025
+L00137,Hoffmann Service GmbH & Co. KG,supplier,DE,DE677755840,DE22485357643142433658,buchhaltung@hoffmann-137.example,Paul Köhler,Köln,04.05.2023
+L00138,Fischer Logistik KG,supplier,DE,DE425040232,DE86047636747964905705,buchhaltung@fischer-138.example,Anna Müller,Leipzig,24.01.2023
+L00139,Müller Werk GmbH & Co. KG,supplier,DE,DE778044175,DE77902221263495617189,buchhaltung@müller-139.example,Lea Müller,Lübeck,23.07.2025
+L00140,Becker Holz KG,supplier,DE,DE271479697,DE45419130399793721069,buchhaltung@becker-140.example,Ben Weber,Würzburg,21.08.2023
+L00141,Schneider Holz e.K.,supplier,DE,DE282102265,DE92759692875205074166,buchhaltung@schneider-141.example,Noah Schulz,Hamburg,20.08.2023
+L00142,Fischer Werk e.K.,supplier,DE,DE276967536,DE22076091350250720399,buchhaltung@fischer-142.example,Jonas Müller,Lübeck,08.06.2024
+L00143,Schneider Handel e.K.,supplier,DE,DE942357391,DE11827634638571989149,buchhaltung@schneider-143.example,Sofia Groß,Würzburg,19.07.2025
+L00144,Fischer Montage AG,supplier,DE,DE370112908,DE89702836930953374982,buchhaltung@fischer-144.example,Paul Schneider,Ulm,21.10.2023
+L00145,Wagner Systeme e.K.,supplier,DE,DE115024708,DE58289240663881863907,buchhaltung@wagner-145.example,Lea Becker,Görlitz,13.09.2025
+L00146,Schneider Systeme KG,supplier,DE,DE931206356,DE32919601333002140540,buchhaltung@schneider-146.example,Lukas Köhler,Kiel,20.09.2023
+L00147,Wagner Bau GmbH & Co. KG,supplier,DE,DE796195189,DE94363648698559612504,buchhaltung@wagner-147.example,Emma Hoffmann,Dresden,11.04.2025
+L00148,Wagner Montage GmbH & Co. KG,supplier,DE,DE810557903,DE38022497407789161055,buchhaltung@wagner-148.example,Lukas Köhler,Hamburg,27.12.2024
+L00149,Wagner Montage GmbH,supplier,DE,DE132578216,DE89347351486051317127,buchhaltung@wagner-149.example,Mia Fischer,Köln,19.12.2023
+L00150,Groß Holz GmbH & Co. KG,supplier,DE,DE115035174,DE27513946231678802539,buchhaltung@groß-150.example,Felix Groß,Köln,24.01.2025
+L00151,Meyer Metall GmbH & Co. KG,supplier,DE,DE387127326,DE63522617251710509879,buchhaltung@meyer-151.example,Ben Müller,Lübeck,23.11.2023
+L00152,Hoffmann Technik GmbH & Co. KG,supplier,DE,DE482891038,DE37667335791006558717,buchhaltung@hoffmann-152.example,Ben Meyer,Köln,28.03.2025
+L00153,Becker Logistik e.K.,supplier,DE,DE593197027,DE28047209043042357218,buchhaltung@becker-153.example,Mia Weber,Bremen,04.04.2024
+L00154,Schmidt Systeme GmbH & Co. KG,supplier,DE,DE094312809,DE37145880073625368979,buchhaltung@schmidt-154.example,Emma Becker,Köln,16.11.2024
+L00155,Fischer Montage GmbH & Co. KG,supplier,DE,DE036297007,DE60736134480700704052,buchhaltung@fischer-155.example,Jonas Weber,Kiel,09.09.2024
+L00156,Fischer Systeme GmbH,supplier,DE,DE017900448,DE94268223845601768910,buchhaltung@fischer-156.example,Sofia Weber,Lübeck,23.12.2023
+L00157,Weber Werk GmbH,supplier,DE,DE093029067,DE37656688171071380616,buchhaltung@weber-157.example,Sofia Meyer,Leipzig,12.06.2023
+L00158,Fischer Handel e.K.,supplier,DE,DE017541292,DE11384441384350646883,buchhaltung@fischer-158.example,Anna Hoffmann,Leipzig,17.02.2024
+L00159,Becker Montage e.K.,supplier,DE,DE193828026,DE81728384589994427539,buchhaltung@becker-159.example,Emma Meyer,Leipzig,05.02.2025
+L00160,Weber Metall GmbH & Co. KG,supplier,DE,DE044073843,DE36600540798428856540,buchhaltung@weber-160.example,Lukas Weber,Leipzig,06.07.2023
+K00161,Hoffmann Service GmbH ,customer,DE,DE783231757,DE66784035631200247506,buchhaltung@hoffmann-4.example,Emma Fischer,Kiel,02.02.2026
