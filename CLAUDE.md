@@ -7,7 +7,10 @@ data description: `export/README.md`. Time box: 2–3 days.
 ## Confirmed decisions
 - Stack (matches Agent F's job posting): TypeScript, Node.js (`apps/api`), React + Vite (`apps/web`),
   PostgreSQL 16 via Docker Compose. npm workspaces.
-- Not yet chosen: test framework, migration tool, job queue.
+- Backend: NestJS 12 + Prisma 7 (Prisma Migrate; rules Prisma cannot express live in migration SQL), Vitest,
+  no job queue (one synchronous, all-or-nothing run per `ingest`). See docs/decision-log.md.
+- One command: `docker compose up --build`. Tests: `docker compose run --rm app npm test` (or `npm test` locally).
+- Shell steps that edit files and then run migrations use `set -e` (D-036). Never edit an applied migration.
 
 ## Constraints from the brief
 - `export/` is customer data (names, e-mails, IBANs): never send it to external services; decide explicitly what a model may see.

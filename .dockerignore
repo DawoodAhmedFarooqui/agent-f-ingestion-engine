@@ -1,0 +1,11 @@
+# Keep customer data, secrets and local artefacts out of the image.
+export
+.git
+.env
+.env.*
+**/node_modules
+**/dist
+apps/api/src/generated
+reports
+docs
+brief

@@ -30,19 +30,32 @@ export function prismaCli(args: string[]): { status: number; output: string } {
   return { status: r.status ?? -1, output: `${r.stdout}${r.stderr}` };
 }
 
-/** Creates the test database if missing. */
-export async function ensureTestDatabase(): Promise<void> {
-  const dbName = assertTestDatabase(TEST_DATABASE_URL);
-  const adminUrl = new URL(TEST_DATABASE_URL);
+/** Shadow database Prisma uses to replay migrations in `migrate diff` (drift tests). */
+const SHADOW_DATABASE_URL = process.env.SHADOW_DATABASE_URL ?? "postgres://ingest:ingest@localhost:55432/ingest_shadow";
+
+async function createDatabaseIfMissing(url: string): Promise<void> {
+  const dbName = new URL(url).pathname.slice(1);
+  const adminUrl = new URL(url);
   adminUrl.pathname = "/postgres";
   const admin = new pg.Client({ connectionString: adminUrl.toString() });
   await admin.connect();
   try {
     const { rowCount } = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [dbName]);
-    if (!rowCount) await admin.query(`CREATE DATABASE "${dbName}"`);
+    if (!rowCount) await admin.query(`CREATE DATABASE "${dbName.replace(/"/g, "")}"`);
   } finally {
     await admin.end();
   }
+}
+
+/**
+ * Creates the test database, and Prisma's shadow database, if missing. On a clean machine neither
+ * exists; the shadow database was once created by hand in development, which hid this (found by the
+ * clean-checkout run, D-037).
+ */
+export async function ensureTestDatabase(): Promise<void> {
+  assertTestDatabase(TEST_DATABASE_URL);
+  await createDatabaseIfMissing(TEST_DATABASE_URL);
+  await createDatabaseIfMissing(SHADOW_DATABASE_URL);
 }
 
 /** A plain pg client on the test database, for catalog queries and raw checks. */

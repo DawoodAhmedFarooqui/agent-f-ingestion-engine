@@ -490,6 +490,29 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
 - **Decision:** multi-step commands now run with `set -e` (or every step chained with `&&`), so a failed edit
   stops everything after it.
 
+## D-037: One command from a clean checkout, verified on a clean copy
+- **Date:** 2026-12-01 · **Status:** accepted
+- **Decision:** `docker compose up --build` is the one documented command. Docker is the only prerequisite.
+  The `app` service waits for a healthy database, then runs `scripts/start.sh`:
+  1. migrate;
+  2. load the first export, then the delta;
+  3. report with self-checks;
+  4. serve the API.
+
+  `docker compose run --rm app npm test` runs the tests in the same environment.
+- **Customer data:** the export is mounted read-only and excluded from the image (`.dockerignore`). The CLI
+  uses `tsx` inside the image, so the dev dependencies are installed there. Acceptable for this version; a
+  production image would ship only the compiled `dist/`.
+- **Verification:**
+  - The tracked files were copied into an empty directory (no `node_modules`, no build output, no generated
+    client) and started under a separate project name and other ports.
+  - Startup output and `/health` were as expected.
+  - **1 of 226 tests failed:** the drift test needed Prisma's shadow database, which had once been created by
+    hand in development.
+  - Fixed: the test helper now creates it if missing. Re-run on the clean copy: 226 / 226.
+- **Alternative:** a Node-based `npm run demo`. Rejected: it needs Node 22 on the reviewer's machine, and is
+  one more command.
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)
