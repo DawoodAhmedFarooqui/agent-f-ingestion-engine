@@ -288,12 +288,32 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
 - **Never automatic:** merging partners (K00004 and K00161 are reported as a possible duplicate) or filling
   in a missing country (K00018 gets hints, not a value).
 
+## D-028: Accounting rules are proposed in a separate document and approved one by one
+- **Date:** 2026-11-30 · **Status:** accepted (the process); **the rules themselves are PROPOSED, none approved**
+- **Decision:**
+  - `docs/accounting-rules.md` proposes a rule for R-0 (booking basics) and for each open item O-1 to
+    O-11. Each rule comes with the evidence from the loaded export, alternatives, consequences and the
+    approver: finance lead, tax advisor or engineering owner.
+  - Booking code (S5 onwards) implements only rules recorded here as approved.
+  - Where the data cannot settle a question, the document says so instead of choosing.
+- **Findings that changed the picture while gathering evidence:**
+  - **Payment differences:** all 18 differences of 10.00 € are overpayments, and the 1-cent rounding
+    invoices were paid the stated gross (20 of 20).
+  - **Refunds and credit notes:** none of the 8 refunds matches a credit note, and no credit note is
+    referenced by a payment.
+  - **VAT anomalies:** 7 % VAT appears on the same goods as 19 %, and 19 % VAT appears on car insurance.
+  - **Supplier mapping:** each supplier uses exactly one description. A first draft claimed otherwise; it was
+    checked against the data and corrected before review.
+- **Chart additions the proposals depend on (finance lead to decide):** exchange-rate gain/loss accounts and
+  a clearing account for unidentified payments.
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)
 
 These are **not decided**. They come from profiling the export and are listed so that no booking logic
-assumes an answer silently.
+assumes an answer silently. **Proposed resolutions, with evidence and approvers, are in
+`docs/accounting-rules.md` (status: proposed, awaiting approval).**
 
 - **O-1 Account mapping:**
   - Revenue by VAT rate and customer country: 4400 for 19 %, 4300 for 7 %, 4125 for zero-rated EU
