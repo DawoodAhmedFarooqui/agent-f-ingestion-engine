@@ -28,11 +28,13 @@
 Run it: <code>docker compose up --build</code></div>
 
 <h2>What I built</h2>
-<p>A CLI-first engine (TypeScript, NestJS, Prisma, PostgreSQL 16) that loads the old system's export, validates it, books every
+<p>An engine with a small review UI (TypeScript, NestJS, Prisma, PostgreSQL 16, React) that loads the old system's export, validates it, books every
 invoice, credit note and payment to the customer's SKR04 accounts, and tells the finance lead what loaded, what did not, and what
 only they can decide. Every booked number traces back to its file and line: <code>npm run trace -- RE-2026-00194</code> shows
 both versions of that invoice as received, the original booking, its reversal when the delta corrected it, the rebooking, the
-payment, and the open credit. The second export loads after the first. Re-running is safe, and a failed run leaves nothing behind.</p>
+payment, and the open credit. The same appears in the browser at <code>localhost:3000/#trace=RE-2026-00194</code>, where the finance
+lead also decides open issues and sees the effect at once. The second export loads after the first. Re-running is safe, and a failed
+run leaves nothing behind.</p>
 
 <div class="cols">
 <div>
@@ -48,7 +50,7 @@ payment, and the open credit. The second export loads after the first. Re-runnin
 <tr><td>Invoices part-paid / overpaid / with FX difference</td><td class="n">56 / 22 / 33</td></tr>
 <tr><td>Issues: errors / warnings / info, each linked to its rows</td><td class="n">25 / 165 / 31</td></tr>
 <tr><td>Self-checks passing (ledger, open items, bank)</td><td class="n">7 of 7</td></tr>
-<tr><td>Tests, from a clean checkout in Docker</td><td class="n">226</td></tr>
+<tr><td>Tests, from a clean checkout in Docker</td><td class="n">231</td></tr>
 </table>
 </div>
 <div>
@@ -73,7 +75,7 @@ made-up accounts.</li>
 <div>
 <h2>What I left out, and why</h2>
 <ul>
-<li><b>React UI:</b> the CLI and reports cover the workflow; correctness first. The services are ready to be wrapped in REST.</li>
+<li><b>Login, roles and UI component tests:</b> the UI is a thin layer for one trusted user; its behaviour is tested through the API.</li>
 <li><b>FX gain/loss and clearing bookings:</b> waiting for the finance lead to confirm the account numbers.</li>
 <li><b>Partner merge, refunds and write-offs of overpayments:</b> they need those accounts.</li>
 <li><b>VIES checks of VAT IDs:</b> they would send customer data to an external service. Questions for the tax advisor are listed instead
@@ -94,6 +96,6 @@ into edited history.</li>
 </ul>
 </div>
 </div>
-<div class="foot">Details: README · docs/customer-document · design-document · accounting-rules · decision-log (37 decisions) · agent-log · results (generated from the database).</div>
+<div class="foot">Details: README · docs/customer-document · design-document · accounting-rules · decision-log (38 decisions) · agent-log · results (generated from the database).</div>
 </body>
 </html>

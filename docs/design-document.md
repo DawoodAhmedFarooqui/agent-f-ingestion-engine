@@ -38,6 +38,7 @@ files ──► parse ──► stage ──► validate ──► book invoices
 | Book | `src/accounting/` (pure rules plus persistence) | Makes the journal follow the resolved view, idempotently: book what is new, leave what is unchanged, reverse and rebook corrections. Payments are matched by invoice number only |
 | Report | `src/reporting/` | SQL over the journal, plus seven self-checks |
 | Decide | `src/decisions/` | Records the finance lead's decisions; the next run (started at once) applies them |
+| Review UI | `src/review/` (REST) and `apps/web` (React) | Thin views over the same services: overview, issues (decide and withdraw), open items, trace. Served by the API on the same port |
 
 **Transaction boundaries (D-021):**
 - The run row is committed first with status `running`, so even a crash leaves a trace.
@@ -77,7 +78,7 @@ decisions, so it can never drift from the evidence. At about 3,000 rows it takes
 | Content-hash file identity (D-022) | File name or row-level upserts | The same bytes are never loaded twice; renaming a file changes nothing; the delta is new content alongside the old |
 | Accounting rules agreed before code (S4b, D-028/029) | Coding plausible defaults | Several "obvious" defaults turned out to be wrong in the data (for example, the ±10 € differences are all overpayments) |
 | No account invented for FX or clearing (D-032) | Using typical SKR04 numbers | Not approved by the customer. The amounts stay open, visibly, instead |
-| CLI and reports first, UI later (D-006) | A React dashboard | Correctness and traceability first. The reports cover everything the UI would show |
+| CLI and reports first, then a thin UI (D-006, D-038) | A UI with its own logic | The UI calls only the services the CLI uses and that are tested, so it cannot show or do anything else |
 | NestJS and Prisma (D-016) with SQL-only rules in migrations (D-018) | An ORM-only schema | Prisma cannot express triggers, CHECKs or partial indexes, so they live in migration SQL, with drift tests in both directions |
 
 ## 5. Re-runs, deltas and failures
@@ -98,7 +99,7 @@ decisions, so it can never drift from the evidence. At about 3,000 rows it takes
 
 ## 6. Testing
 
-226 tests in 15 files, run from a clean checkout with `docker compose run --rm app npm test`:
+231 tests in 16 files, run from a clean checkout with `docker compose run --rm app npm test`:
 - **Unit tests** for every parser and rule, built from real edge cases in the data.
 - **Integration tests** against a real Postgres for staging, validation, booking, payments, reports and
   decisions. Counts on the real export are **regression checks** (D-009), not business rules.
@@ -116,7 +117,7 @@ decisions, so it can never drift from the evidence. At about 3,000 rows it takes
 | 100× the rows | Batch staging and booking instead of one transaction holding everything (the timeout is 120 s today); store the resolved view incrementally instead of recomputing it; COPY instead of `createMany` |
 | More formats (DATEV, other ERPs) | A parser per format producing the same staging tables. Everything after staging is unchanged |
 | Real bank feeds | Statement balances (missing in this export) would allow proving the bank balance; matching could use IBAN as a second signal |
-| The finance lead working in a UI | The REST endpoints wrap the existing services (`ReportingService`, `DecisionsService`); the CLI stays for operators |
+| More people working in the UI | Authentication and roles (finance lead decides, tax advisor reads), and an audit of who viewed what. Today it assumes one trusted user |
 | Go-live | FX and clearing accounts approved (D-032); tax-advisor items closed (D-029); real IBAN checksums switched on (O-10); the database role without TRUNCATE/owner rights (D-018) |
 
 ## 8. Known limitations
@@ -128,5 +129,7 @@ decisions, so it can never drift from the evidence. At about 3,000 rows it takes
 - **25 receipts are unbooked, and FX differences stay on customer accounts,** until accounts are set up.
 - **Partner merges, refunds of overpayments and write-offs** have no decision type yet, because they need the
   missing accounts or have no booking effect.
+- **The review UI has no login** and is meant for one trusted user on a machine the customer controls. It has
+  no component tests: its behaviour is covered by API tests (`review.e2e.test.ts`) and checked by building it.
 - **Two migrations are harmless leftovers of process slips** (an empty one, and one that is "empty" plus a
   CHECK). They are recorded in D-032 and D-036, not rewritten.

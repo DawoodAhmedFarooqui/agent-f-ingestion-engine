@@ -10,7 +10,7 @@ echo "== 3/5 Delta export (a month later)"
 npm run --silent ingest -- export/invoices_delta_2026-10-31.csv
 echo "== 4/5 Report and self-checks"
 npm run --silent report
-echo "== 5/5 API on port ${PORT:-3000} (GET /health). Try:"
+echo "== 5/5 Review UI and API: http://localhost:${API_PORT:-3000}  (GET /health). Also try:"
 echo "   docker compose exec app npm run trace -- RE-2026-00194"
 echo "   docker compose exec app npm run issues -- --severity error"
 exec node apps/api/dist/main.js

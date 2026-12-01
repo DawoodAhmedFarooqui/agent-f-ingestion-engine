@@ -513,6 +513,25 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
 - **Alternative:** a Node-based `npm run demo`. Rejected: it needs Node 22 on the reviewer's machine, and is
   one more command.
 
+## D-038: A thin review UI over the existing services
+- **Date:** 2026-12-01 · **Status:** accepted
+- **Decision:** a minimal React UI with four views (overview, issues, open items, trace), served by the API
+  on the same port, so the one command still covers everything.
+  - **No business logic in it:** every view calls `/api/*` endpoints that delegate to `ReportingService`,
+    `DecisionsService` and `IngestionService`, the same code the CLI uses and the tests cover.
+  - **Decisions made in the UI** are recorded and applied at once (a re-evaluation run), as `npm run decide`
+    does.
+  - **Money** travels as cent strings, because BigInt is not JSON. It is shown in German format, because the
+    finance lead reads 1.234,56 €.
+  - **Links:** the URL hash holds the view (`#trace=RE-2026-00194`), so a view can be bookmarked or sent to
+    the tax advisor.
+- **Deliberately left out:**
+  - **Login and roles:** one trusted user, as the customer document states.
+  - **UI component tests:** the behaviour is in the API tests; the UI is typechecked and built in Docker.
+  - **UI libraries:** plain CSS, and no router (the URL hash is enough).
+- **Verified:** screenshots of every view, API tests (decide, withdraw, errors as HTTP 400), and the UI
+  served from a clean-copy Docker run.
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)

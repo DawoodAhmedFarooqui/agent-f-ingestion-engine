@@ -110,6 +110,14 @@ export class DecisionsService {
     });
   }
 
+  /** The source rows behind an issue, as "file#line" (the options for choose_version). */
+  async issueSourceRows(issueId: bigint) {
+    const links = await this.prisma.issueSourceRow.findMany({
+      where: { issueId }, include: { sourceRow: { include: { sourceFile: true } } }, orderBy: { sourceRowId: "asc" },
+    });
+    return links.map((l) => ({ row: `${l.sourceRow.sourceFile.fileName}#${l.sourceRow.rowNumber}`, rawText: l.sourceRow.rawText }));
+  }
+
   /** Current issues (seen in the latest successful run) with their active decision, if any. */
   async currentIssues(filter: { ruleId?: string; severity?: string; undecided?: boolean } = {}) {
     const latest = await this.prisma.importRun.findFirst({ where: { status: "succeeded" }, orderBy: { id: "desc" } });

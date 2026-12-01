@@ -21,17 +21,23 @@ This does the following:
    exactly as the customer would deliver them;
 3. validates, books invoices, credit notes and payments, and prints what loaded, what did not and why;
 4. prints the report with its **seven self-checks** (all must pass);
-5. keeps the API running on http://localhost:3000/health.
+5. serves the **review UI on http://localhost:3000**, with the API on the same port (`/health`, `/api/...`).
 
 It is safe to run again: files that were already loaded are recognised by their content and skipped.
 
-Then, in a second terminal:
+Open http://localhost:3000. It has four views:
+- **Overview:** self-checks, open items, unbooked bank lines, trial balance.
+- **Issues:** filter, decide, withdraw. Each decision is applied at once.
+- **Open items.**
+- **Trace:** where a number came from. Links like `#trace=RE-2026-00194` can be shared.
+
+The same is available on the command line, in a second terminal:
 
 ```bash
 docker compose exec app npm run trace -- RE-2026-00194   # where did this number come from?
 docker compose exec app npm run issues -- --severity error
 docker compose exec app npm run report                   # report and self-checks
-docker compose run --rm app npm test                     # the test suite (226 tests)
+docker compose run --rm app npm test                     # the test suite (231 tests)
 ```
 
 If port 55432 or 3000 is taken on your machine: `DB_PORT=55499 API_PORT=3001 docker compose up --build`.
@@ -71,8 +77,9 @@ Inside Docker, prefix the commands with `docker compose exec app`.
 
 ## How it is built
 
-- **Stack:** TypeScript, NestJS 12 and Prisma 7 on PostgreSQL 16 (`apps/api`). Vitest for tests. `apps/web`
-  is an empty React scaffold: the UI was deliberately left out in favour of the CLI and reports.
+- **Stack:** TypeScript, NestJS 12 and Prisma 7 on PostgreSQL 16 (`apps/api`). Vitest for tests.
+- **Review UI:** React and Vite (`apps/web`), with no UI libraries. It is a thin layer over the same services
+  the CLI uses (`/api/*`). There is no login: it assumes one trusted user (see the design document).
 - **Pipeline** (one database transaction per import run):
 
   ```
@@ -113,4 +120,6 @@ npm run db:up
 npm run migrate
 npm run ingest -- export
 npm test
+npm run dev:api          # API on :3000
+npm run dev:web          # UI on :5173 (proxies /api to :3000)
 ```

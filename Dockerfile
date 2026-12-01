@@ -13,8 +13,10 @@ COPY apps/web/package.json apps/web/
 RUN npm ci
 
 COPY apps/api apps/api
+COPY apps/web apps/web
 COPY scripts scripts
-RUN npm run build -w apps/api
+# The API serves the built review UI (apps/web/dist) on the same port.
+RUN npm run build -w apps/api && npm run build -w apps/web
 
 ENV PRISMA_HIDE_UPDATE_MESSAGE=1
 CMD ["sh", "scripts/start.sh"]
