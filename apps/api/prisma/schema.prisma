@@ -31,8 +31,9 @@ model ImportRun {
   summary    Json?
 
   sourceFiles     SourceFile[]
-  issuesFirstSeen Issue[]      @relation("IssueFirstSeenRun")
-  issuesLastSeen  Issue[]      @relation("IssueLastSeenRun")
+  journalEntries  JournalEntry[]
+  issuesFirstSeen Issue[]        @relation("IssueFirstSeenRun")
+  issuesLastSeen  Issue[]        @relation("IssueLastSeenRun")
 
   @@map("import_run")
 }
@@ -70,6 +71,7 @@ model SourceRow {
   stgBankTransaction StgBankTransaction?
   stgFxRate          StgFxRate?
   stgAccount         StgAccount?
+  journalEntries     JournalEntry[]
 
   @@unique([sourceFileId, rowNumber])
   @@map("source_row")
@@ -242,4 +244,65 @@ model StgAccount {
 
   @@index([account])
   @@map("stg_account")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Journal: the booked result. Append-only (corrections are reversals, never edits); every entry
+// balances (deferred constraint trigger, checked at commit); every entry names the source row it
+// was booked from and the approved rule that booked it (docs/accounting-rules.md).
+// Amounts are EUR cents; foreign-currency lines also keep the original amount and the rate used.
+// ---------------------------------------------------------------------------------------------
+
+model JournalEntry {
+  id              BigInt   @id @default(autoincrement())
+  /// invoice | credit_note | reversal (CHECK in SQL)
+  entryType       String   @map("entry_type")
+  documentNo      String   @map("document_no")
+  partnerNo       String?  @map("partner_no")
+  postingDate     DateTime @map("posting_date") @db.Date
+  documentDate    DateTime @map("document_date") @db.Date
+  description     String
+  /// The approved rule that produced this entry, e.g. "O-1", "O-7"
+  ruleId          String   @map("rule_id")
+  sourceRowId     BigInt   @map("source_row_id")
+  bookedInRunId   BigInt   @map("booked_in_run_id")
+  /// Set on reversals: the entry this one cancels. At most one reversal per entry.
+  reversesEntryId BigInt?  @unique @map("reverses_entry_id")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  sourceRow   SourceRow     @relation(fields: [sourceRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  bookedInRun ImportRun     @relation(fields: [bookedInRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reverses    JournalEntry? @relation("Reversal", fields: [reversesEntryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reversedBy  JournalEntry? @relation("Reversal")
+  lines       JournalLine[]
+
+  @@index([documentNo])
+  @@index([postingDate])
+  @@map("journal_entry")
+}
+
+model JournalLine {
+  id            BigInt    @id @default(autoincrement())
+  entryId       BigInt    @map("entry_id")
+  lineNo        Int       @map("line_no")
+  account       String
+  /// Exactly one of debit/credit is positive (CHECK in SQL). EUR cents.
+  debitCents    BigInt    @default(0) @map("debit_cents")
+  creditCents   BigInt    @default(0) @map("credit_cents")
+  /// Set on receivable/payable lines: the customer or supplier (sub-ledger).
+  partnerNo     String?   @map("partner_no")
+  /// Currency of the source document; for non-EUR lines the signed original amount and rate used.
+  currency      String
+  originalCents BigInt?   @map("original_cents")
+  fxRateScaled  BigInt?   @map("fx_rate_scaled")
+  fxRateDate    DateTime? @map("fx_rate_date") @db.Date
+  /// Rule and explanation for this line, e.g. "O-1 revenue DE 19 %".
+  ruleNote      String    @map("rule_note")
+
+  entry JournalEntry @relation(fields: [entryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([entryId, lineNo])
+  @@index([account])
+  @@index([partnerNo])
+  @@map("journal_line")
 }

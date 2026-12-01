@@ -307,13 +307,68 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
 - **Chart additions the proposals depend on (finance lead to decide):** exchange-rate gain/loss accounts and
   a clearing account for unidentified payments.
 
+## D-029: Accounting rules R-0 and O-1 to O-11 approved
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:** all rules in `docs/accounting-rules.md` are approved as proposed, by the project owner acting
+  for the finance lead. Booking implements them as written.
+- **Provisional (tax advisor before go-live):**
+  - 7 % VAT on goods also sold at 19 %;
+  - the entertainment-cost split;
+  - VAT on car insurance;
+  - VAT conversion of USD invoices;
+  - K00059's zero-rated sales without a VAT ID;
+  - the posting period of delta corrections;
+  - the foreign VAT IDs.
+- **Not yet added to the chart:** the exchange-rate gain/loss accounts and the clearing account (O-5, O-9).
+  They are approved in principle, but no account numbers have been confirmed. Bookings that need them (S6)
+  must not use made-up numbers.
+
+## D-030: The journal: append-only, balanced by the database, every entry traceable
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - `journal_entry` and `journal_line` are append-only (`forbid_mutation` triggers).
+  - A deferred constraint trigger rejects, at commit, any entry with fewer than two lines or with
+    debits ≠ credits. **An unbalanced entry cannot be stored, whatever the application code does.**
+    A mutation test showed it: booking the stated net instead of gross − VAT made the database refuse
+    the run (`journal entry 10 is not balanced`), and nothing was stored.
+  - **Traceability:** every entry names its source row, the run that booked it and its approved rule.
+    Every line carries a rule note (for example "O-4 net = gross − VAT (stated net 2298.48 differs by
+    0.01)").
+  - **Foreign currency:** lines also keep the original amount, the rate and the rate's date.
+- **Booking follows the resolved view, idempotently**, inside the import transaction:
+  - an invoice not yet booked is booked;
+  - one already booked from the same source row is left alone;
+  - one booked from a different row is reversed and rebooked on the export date (O-7).
+- **No automatic reversal without an approved rule:** a booked invoice that stops being valid raises an
+  error issue instead of being reversed, because no approved rule gives that reversal a posting date. An
+  invoice that cannot be booked (no rule, no rate, account not in the chart) is left out, with an error
+  issue.
+- **Amounts:** signed integer cents throughout. Credit notes use the same rules, and their negative amounts
+  land on the opposite sides. USD: gross and VAT are converted, and net is the remainder, so every entry
+  balances exactly.
+
+## D-031: A migration bug fixed by a new migration, not by editing the applied one
+- **Date:** 2026-11-30 · **Status:** accepted
+- **What happened:**
+  - The first version of the balance trigger read `NEW.id` and `NEW.entry_id` in one PL/pgSQL `CASE`
+    expression.
+  - PL/pgSQL resolves every field of an expression when it is prepared, so firing on `journal_entry`
+    failed for *every* entry, balanced or not.
+  - It was caught on the first real run: the run failed atomically and was recorded as `failed`, with
+    nothing booked. It was then reproduced in a rolled-back psql transaction.
+- **Decision:** the faulty migration was already applied to the dev and test databases, and the checksum
+  guard (D-019) forbids editing it. So migration `fix_journal_balance_trigger` replaces the function, and
+  the faulty one stays in history.
+- **Lesson:** deferred triggers only fire at commit. Tests that roll back never exercise them, which is why
+  `accounting.test.ts` commits real entries and also commits a deliberately unbalanced one.
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)
 
 These are **not decided**. They come from profiling the export and are listed so that no booking logic
 assumes an answer silently. **Proposed resolutions, with evidence and approvers, are in
-`docs/accounting-rules.md` (status: proposed, awaiting approval).**
+`docs/accounting-rules.md`, approved on 30.11.2026 (D-029).**
 
 - **O-1 Account mapping:**
   - Revenue by VAT rate and customer country: 4400 for 19 %, 4300 for 7 %, 4125 for zero-rated EU

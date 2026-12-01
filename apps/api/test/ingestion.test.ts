@@ -11,6 +11,7 @@ import { IngestionFailedError, IngestionService, PARSE_ROW_INVALID } from "../sr
 import { resolveInputFiles } from "../src/ingestion/source-files.js";
 import { IssuesService } from "../src/issues/issues.service.js";
 import { INVOICE_HEADER } from "../src/parse/records.js";
+import { AccountingService } from "../src/accounting/accounting.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { ValidationService } from "../src/validation/validation.service.js";
 import { API_DIR, freshMigratedTestDatabase, TEST_DATABASE_URL } from "./helpers/db.js";
@@ -46,7 +47,7 @@ beforeAll(() => {
   process.env.DATABASE_URL = TEST_DATABASE_URL; // read by PrismaService
   prisma = new PrismaService();
   const issues = new IssuesService();
-  service = new IngestionService(prisma, issues, new ValidationService(issues));
+  service = new IngestionService(prisma, issues, new ValidationService(issues), new AccountingService(issues));
 });
 beforeEach(freshMigratedTestDatabase);
 afterAll(async () => {

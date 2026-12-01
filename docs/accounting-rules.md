@@ -1,8 +1,17 @@
 # Accounting rules (proposed)
 
-**Status: every rule in this document is PROPOSED. None is approved.** No booking code (S5 onwards) is
-written until each rule is either approved, or changed and then approved. Approval is recorded in
-`docs/decision-log.md` with the date and the approver.
+**Status: all rules (R-0, O-1 to O-11) were APPROVED on 30.11.2026 by the project owner, acting for the
+finance lead (decision log D-029).** Rules or parts marked *tax advisor* are approved provisionally: they are
+implemented as written, and stay listed as open questions for a real tax advisor before go-live:
+- 7 % VAT on goods also sold at 19 % (O-1);
+- the entertainment-cost split (O-1);
+- VAT on car insurance (O-2);
+- conversion of VAT on USD invoices (O-3, O-5);
+- K00059's zero-rated sales without a VAT ID (O-3);
+- the posting period of delta corrections (O-7);
+- the foreign VAT IDs (O-11).
+
+The text below is unchanged from the proposal that was approved.
 
 **Readers:** the finance lead of Nordlicht Werkzeuge GmbH (business rules), their tax advisor (tax
 questions) and the engineering owner (technical rules). In this take-home the finance lead is fictional, so

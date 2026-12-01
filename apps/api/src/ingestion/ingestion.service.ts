@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { AccountingService } from "../accounting/accounting.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { IssuesService } from "../issues/issues.service.js";
 import { decodeExportFile } from "../parse/primitives.js";
@@ -41,6 +42,7 @@ export class IngestionService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(IssuesService) private readonly issues: IssuesService,
     @Inject(ValidationService) private readonly validation: ValidationService,
+    @Inject(AccountingService) private readonly accounting: AccountingService,
   ) {}
 
   /**
@@ -49,6 +51,7 @@ export class IngestionService {
    * from the run remains and the run is marked failed with the reason.
    * Validation runs over all staging data (not only this run's files) at the end of every run,
    * inside the same transaction, so the issue list always reflects everything loaded so far.
+   * Booking follows validation in the same transaction: the journal always matches the resolved view.
    */
   async ingest(files: readonly InputFile[], command: string): Promise<RunSummary> {
     // Committed on its own, before any loading, so even a crash leaves a visible trace of the run.
@@ -59,8 +62,9 @@ export class IngestionService {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INGEST_LOCK_KEY}::bigint)`;
           const summaries: FileSummary[] = [];
           for (const file of files) summaries.push(await this.loadFile(tx, run.id, file));
-          const validation = await this.validation.validate(tx, run.id);
-          const summary: RunSummary = { runId: Number(run.id), files: summaries, validation };
+          const { summary: validation, resolved } = await this.validation.validate(tx, run.id);
+          const booking = await this.accounting.bookInvoices(tx, run.id, resolved);
+          const summary: RunSummary = { runId: Number(run.id), files: summaries, validation, booking };
           await tx.importRun.update({
             where: { id: run.id },
             data: { status: "succeeded", finishedAt: new Date(), summary: summary as unknown as Prisma.InputJsonValue },

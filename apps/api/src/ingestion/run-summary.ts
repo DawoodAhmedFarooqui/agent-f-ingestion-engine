@@ -1,3 +1,4 @@
+import type { BookingSummary } from "../accounting/accounting.service.js";
 import type { ValidationSummary } from "../validation/validation.service.js";
 import type { FileKind } from "./source-files.js";
 
@@ -24,6 +25,8 @@ export interface RunSummary {
   files: FileSummary[];
   /** Result of validating all staging data at the end of the run. */
   validation?: ValidationSummary;
+  /** Result of booking the resolved invoices and credit notes. */
+  booking?: BookingSummary;
 }
 
 /** Plain-text table for the CLI. */
@@ -52,6 +55,16 @@ export function formatRunSummary(s: RunSummary): string {
       ? `${rowErrors} row(s) could not be read. They are stored as source rows and listed as issues (rule PARSE_ROW_INVALID).`
       : "Every row was read.",
     ...(s.validation ? ["", formatValidation(s.validation)] : []),
+    ...(s.booking ? ["", formatBooking(s.booking)] : []),
+  ].join("\n");
+}
+
+function formatBooking(b: BookingSummary): string {
+  return [
+    `Booking of invoices and credit notes: ${b.booked} booked, ${b.corrected} corrected (reversed and rebooked), ` +
+      `${b.unchanged} unchanged, ${b.notBooked} not booked.`,
+    `  Journal now holds ${b.entriesTotal} entries; every entry balances (enforced by the database).`,
+    ...(b.notBooked > 0 ? ["  Invoices that could not be booked are listed as error issues (rules BOOKING_*)."] : []),
   ].join("\n");
 }
 

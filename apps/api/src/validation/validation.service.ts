@@ -60,8 +60,11 @@ export class ValidationService {
     return validateAndResolve(await this.loadStaged(db)).resolved;
   }
 
-  /** Runs every rule over all staging data and records the findings as issues of this run. */
-  async validate(db: Db, runId: bigint): Promise<ValidationSummary> {
+  /**
+   * Runs every rule over all staging data and records the findings as issues of this run.
+   * Returns the resolved view too, so booking uses exactly what validation decided.
+   */
+  async validate(db: Db, runId: bigint): Promise<{ summary: ValidationSummary; resolved: ResolvedData }> {
     const { resolved, findings } = validateAndResolve(await this.loadStaged(db));
     for (const f of findings) {
       await this.issues.record(db, {
@@ -82,7 +85,7 @@ export class ValidationService {
       c.count++;
       counts.set(f.ruleId, c);
     }
-    return {
+    const summary: ValidationSummary = {
       partners: resolved.partners.size,
       invoices: resolved.invoices.size,
       bankTransactions: resolved.bankTransactions.size,
@@ -91,5 +94,6 @@ export class ValidationService {
         (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.ruleId.localeCompare(b.ruleId),
       ),
     };
+    return { summary, resolved };
   }
 }

@@ -62,7 +62,8 @@ describe("prisma migrations", () => {
       "SELECT tablename AS t FROM pg_tables WHERE schemaname = 'public' ORDER BY 1",
     );
     expect(tables.map((r) => r.t)).toEqual([
-      "_prisma_migrations", "decision", "import_run", "issue", "issue_source_row", "source_file", "source_row",
+      "_prisma_migrations", "decision", "import_run", "issue", "issue_source_row", "journal_entry", "journal_line",
+      "source_file", "source_row",
       "stg_account", "stg_bank_statement", "stg_bank_transaction", "stg_fx_rate", "stg_invoice", "stg_partner",
     ]);
   });
@@ -83,6 +84,7 @@ describe("prisma migrations", () => {
   it("keep the rules that only exist in SQL: triggers, CHECKs and the partial unique index", async () => {
     const triggers = await query<{ n: string }>("SELECT tgname AS n FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1");
     expect(triggers.map((r) => r.n)).toEqual([
+      "journal_entry_balanced", "journal_entry_immutable", "journal_line_balanced", "journal_line_immutable",
       "source_file_immutable", "source_row_immutable", "stg_account_immutable", "stg_bank_statement_immutable",
       "stg_bank_transaction_immutable", "stg_fx_rate_immutable", "stg_invoice_immutable", "stg_partner_immutable",
     ]);
@@ -92,6 +94,7 @@ describe("prisma migrations", () => {
     );
     expect(checks.map((r) => r.n)).toEqual([
       "decision_check", "decision_check1", "import_run_check", "import_run_status_check", "issue_severity_check",
+      "journal_entry_reversal_check", "journal_entry_type_check", "journal_line_amount_check", "journal_line_line_no_check",
       "source_file_byte_size_check", "source_file_file_kind_check", "source_file_sha256_check",
       "source_row_row_number_check",
     ]);

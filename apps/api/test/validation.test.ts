@@ -8,6 +8,7 @@ import { IngestionService } from "../src/ingestion/ingestion.service.js";
 import { resolveInputFiles } from "../src/ingestion/source-files.js";
 import { IssuesService } from "../src/issues/issues.service.js";
 import { extractInvoiceReferences } from "../src/parse/references.js";
+import { AccountingService } from "../src/accounting/accounting.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { ValidationService } from "../src/validation/validation.service.js";
 import { API_DIR, freshMigratedTestDatabase, TEST_DATABASE_URL } from "./helpers/db.js";
@@ -31,7 +32,7 @@ beforeAll(async () => {
   prisma = new PrismaService();
   const issues = new IssuesService();
   validation = new ValidationService(issues);
-  service = new IngestionService(prisma, issues, validation);
+  service = new IngestionService(prisma, issues, validation, new AccountingService(issues));
 });
 afterAll(() => prisma.$disconnect());
 
