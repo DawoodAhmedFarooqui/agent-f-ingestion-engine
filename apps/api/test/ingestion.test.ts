@@ -66,9 +66,10 @@ describe("ingesting the real export", () => {
       ["bank_transactions.json", "loaded", 1362, 1362, 0],
     ]);
     // Header lines are source rows too: 26 + 162 + 235 + 1733 + 1362 (JSON has no header).
-    // 72 issues come from validation (breakdown per rule in validation.test.ts); none from parsing.
+    // 212 issues: 72 from validation (validation.test.ts) and 140 from payments (payments.test.ts:
+    // 56 part-paid, 18 overpaid, 33 FX differences, 8 refunds to confirm, 25 unidentified); none from parsing.
     expect(await counts()).toEqual({
-      files: 5, rows: 3518, partners: 161, invoices: 1732, txs: 1362, statements: 1, fx: 234, accounts: 25, issues: 72,
+      files: 5, rows: 3518, partners: 161, invoices: 1732, txs: 1362, statements: 1, fx: 234, accounts: 25, issues: 212,
     });
     expect(await prisma.issue.count({ where: { ruleId: PARSE_ROW_INVALID } })).toBe(0);
     const files = await prisma.sourceFile.findMany({ orderBy: { id: "asc" } });
@@ -111,8 +112,9 @@ describe("ingesting the real export", () => {
     const before = await counts();
     const delta = await ingest([DELTA]);
     expect(delta.files).toMatchObject([{ fileName: DELTA, status: "loaded", rows: 145, staged: 145 }]);
-    // +5 issues: the five invoices the delta corrects (INVOICE_CORRECTED).
-    expect(await counts()).toEqual({ ...before, files: 6, rows: before.rows + 146, invoices: 1732 + 145, issues: before.issues + 5 });
+    // +10 issues: 5 INVOICE_CORRECTED; 4 PAYMENT_OVERPAID (paid the old, higher amount); 1 PAYMENT_PARTIAL
+    // for RE-2026-00098 against its corrected gross (the issue against the old gross stays as history).
+    expect(await counts()).toEqual({ ...before, files: 6, rows: before.rows + 146, invoices: 1732 + 145, issues: before.issues + 10 });
     // The whole directory afterwards: everything is already known.
     const all = await ingest([EXPORT_DIR]);
     expect(all.files.map((f) => f.status)).toEqual(Array(6).fill("skipped"));

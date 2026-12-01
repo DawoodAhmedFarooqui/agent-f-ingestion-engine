@@ -362,6 +362,48 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
 - **Lesson:** deferred triggers only fire at commit. Tests that roll back never exercise them, which is why
   `accounting.test.ts` commits real entries and also commits a deliberately unbalanced one.
 
+## D-032: Payments are booked by invoice number; FX differences and unidentified payments stay open
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Project owner's instruction (30.11.2026):** no account numbers are confirmed for exchange-rate gains or
+  losses or for a clearing account (O-5, O-9). Those amounts are left as open issues, not booked to made-up
+  accounts.
+- **What is booked:**
+
+  | Kind | Entries | Rule |
+  |---|---|---|
+  | Payments matched by the invoice numbers in their reference | 1,299 | O-8 |
+  | Bank fees to 6855 | 30 | O-9 |
+  | Refunds to the customer identified by exact name | 8 | O-6 |
+
+  - **Payments:** the full amount paid is booked to the partner account, and each payment line names the
+    invoice it settles (`journal_line.document_no`). No tolerance, no automatic write-off. Several invoices
+    in one payment are settled only if the payment equals their sum; otherwise nothing is allocated.
+  - **Refunds:** each is flagged for confirmation.
+- **What is not booked:** the 25 "Rechnung" payments from unknown payers (`PAYMENT_UNIDENTIFIED`, error).
+  Without a clearing account, the bank account in the books is short by these 25 receipts (+14,457.20 €).
+  S7 must show that in the reconciliation.
+- **What stays open and is reported per invoice** (recomputed every run):
+
+  | Category | Count |
+  |---|---|
+  | Part-paid | 56 |
+  | Overpaid (after the delta; 18 by exactly +10.00 €, 4 that paid an amount later corrected downwards) | 22 |
+  | Exchange-rate differences on fully paid USD invoices (the difference stays on the customer account) | 33 |
+
+- **USD payments:** converted at the booking-date rate, else the last earlier one. Every such line says that
+  the EUR value is an estimate, because the statement does not show the EUR amount actually credited (O-5).
+- **IBAN check (O-10):** fires when a payment comes from another partner's IBAN. It fires 0 times on this
+  export: the 11 payments from the IBAN shared by K00004 and K00161 pay K00004's own invoices.
+- **Idempotency:** one entry per bank row, never rebooked. Warnings are re-recorded on every run so they
+  stay current. An issue that a correction makes obsolete (RE-2026-00098 part-paid against its old gross)
+  stays as history and is no longer current.
+- **Process slip, recorded honestly:**
+  - A schema edit failed its assertion after `prisma format` had re-aligned the file, so the generated
+    `payments` migration contained only the hand-written entry-type CHECK. It also still starts with Prisma's
+    "This is an empty migration" comment.
+  - It was already applied, so the `document_no` column came in a second migration
+    (`payment_line_document_no`) rather than by editing an applied one (D-019).
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)

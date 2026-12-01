@@ -255,7 +255,7 @@ model StgAccount {
 
 model JournalEntry {
   id              BigInt   @id @default(autoincrement())
-  /// invoice | credit_note | reversal (CHECK in SQL)
+  /// invoice | credit_note | reversal | payment | bank_fee | refund (CHECK in SQL)
   entryType       String   @map("entry_type")
   documentNo      String   @map("document_no")
   partnerNo       String?  @map("partner_no")
@@ -298,11 +298,14 @@ model JournalLine {
   fxRateDate    DateTime? @map("fx_rate_date") @db.Date
   /// Rule and explanation for this line, e.g. "O-1 revenue DE 19 %".
   ruleNote      String    @map("rule_note")
+  /// On payment lines: the invoice this line settles (open items per invoice). Invoice lines use the entry's document_no.
+  documentNo    String?   @map("document_no")
 
   entry JournalEntry @relation(fields: [entryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([entryId, lineNo])
   @@index([account])
   @@index([partnerNo])
+  @@index([documentNo])
   @@map("journal_line")
 }

@@ -64,7 +64,8 @@ export class IngestionService {
           for (const file of files) summaries.push(await this.loadFile(tx, run.id, file));
           const { summary: validation, resolved } = await this.validation.validate(tx, run.id);
           const booking = await this.accounting.bookInvoices(tx, run.id, resolved);
-          const summary: RunSummary = { runId: Number(run.id), files: summaries, validation, booking };
+          const payments = await this.accounting.bookPayments(tx, run.id, resolved);
+          const summary: RunSummary = { runId: Number(run.id), files: summaries, validation, booking, payments };
           await tx.importRun.update({
             where: { id: run.id },
             data: { status: "succeeded", finishedAt: new Date(), summary: summary as unknown as Prisma.InputJsonValue },

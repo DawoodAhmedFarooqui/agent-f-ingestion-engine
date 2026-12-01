@@ -22,7 +22,11 @@ let service: IngestionService;
 const ingest = async (names: string[]) => service.ingest(await resolveInputFiles(names, EXPORT_DIR), "test");
 
 async function issuesByRule(): Promise<Record<string, number>> {
-  const rows = await prisma.issue.groupBy({ by: ["ruleId"], _count: true, orderBy: { ruleId: "asc" } });
+  // Validation findings only; booking and payment issues are tested in accounting tests.
+  const rows = await prisma.issue.groupBy({
+    by: ["ruleId"], _count: true, orderBy: { ruleId: "asc" },
+    where: { NOT: [{ ruleId: { startsWith: "PAYMENT_" } }, { ruleId: { startsWith: "BOOKING_" } }] },
+  });
   return Object.fromEntries(rows.map((r) => [r.ruleId, r._count]));
 }
 
@@ -60,11 +64,16 @@ describe("validation of the real export", () => {
     expect(delta.map((i) => i.entityKey)).toEqual(["RE-2026-00098", "RE-2026-00194", "RE-2026-00598", "RE-2026-00798", "RE-2026-00964"]);
   });
 
-  it("a re-run adds no issues; existing ones are marked as seen again", async () => {
+  it("a re-run adds no issues; every issue current before is marked as seen again", async () => {
     const before = await prisma.issue.count();
+    const previousRun = await prisma.importRun.findFirstOrThrow({ orderBy: { id: "desc" } });
+    const current = await prisma.issue.count({ where: { lastSeenRunId: previousRun.id } });
     const run = await ingest(BASE_FILES);
     expect(await prisma.issue.count()).toBe(before);
-    expect(await prisma.issue.count({ where: { lastSeenRunId: BigInt(run.runId) } })).toBe(before);
+    expect(await prisma.issue.count({ where: { lastSeenRunId: BigInt(run.runId) } })).toBe(current);
+    // Not current: only the RE-2026-00098 part-payment issue against the gross the delta corrected away.
+    const stale = await prisma.issue.findMany({ where: { lastSeenRunId: { lt: BigInt(run.runId) } } });
+    expect(stale.map((i) => `${i.ruleId} ${i.entityKey}`)).toEqual(["PAYMENT_PARTIAL RE-2026-00098"]);
   });
 
   it("links each issue to the source rows behind it", async () => {

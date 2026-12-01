@@ -1,4 +1,4 @@
-import type { BookingSummary } from "../accounting/accounting.service.js";
+import type { BookingSummary, PaymentSummary } from "../accounting/accounting.service.js";
 import type { ValidationSummary } from "../validation/validation.service.js";
 import type { FileKind } from "./source-files.js";
 
@@ -27,6 +27,8 @@ export interface RunSummary {
   validation?: ValidationSummary;
   /** Result of booking the resolved invoices and credit notes. */
   booking?: BookingSummary;
+  /** Result of booking bank transactions and analysing what is still open per invoice. */
+  payments?: PaymentSummary;
 }
 
 /** Plain-text table for the CLI. */
@@ -56,6 +58,16 @@ export function formatRunSummary(s: RunSummary): string {
       : "Every row was read.",
     ...(s.validation ? ["", formatValidation(s.validation)] : []),
     ...(s.booking ? ["", formatBooking(s.booking)] : []),
+    ...(s.payments ? ["", formatPayments(s.payments)] : []),
+  ].join("\n");
+}
+
+function formatPayments(p: PaymentSummary): string {
+  return [
+    `Booking of bank transactions: ${p.payments} payments, ${p.bankFees} bank fees, ${p.refunds} refunds booked; ` +
+      `${p.unchanged} unchanged; ${p.notBooked} not booked (error issues, e.g. unidentified payers).`,
+    `  Open differences per invoice: ${p.partial} part-paid, ${p.overpaid} overpaid, ${p.fxDifferences} exchange-rate differences ` +
+      "(warnings; they stay open on the partner account).",
   ].join("\n");
 }
 
@@ -63,7 +75,7 @@ function formatBooking(b: BookingSummary): string {
   return [
     `Booking of invoices and credit notes: ${b.booked} booked, ${b.corrected} corrected (reversed and rebooked), ` +
       `${b.unchanged} unchanged, ${b.notBooked} not booked.`,
-    `  Journal now holds ${b.entriesTotal} entries; every entry balances (enforced by the database).`,
+    `  Journal now holds ${b.entriesTotal} invoice, credit-note and reversal entries; every entry balances (enforced by the database).`,
     ...(b.notBooked > 0 ? ["  Invoices that could not be booked are listed as error issues (rules BOOKING_*)."] : []),
   ].join("\n");
 }

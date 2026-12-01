@@ -160,8 +160,8 @@ describe("draftReversal (O-7)", () => {
     const original = {
       id: 644n, documentNo: "RE-2026-00194", partnerNo: "K00038", documentDate: day("2026-04-15"),
       lines: [
-        { account: "1200", debitCents: 1242566n, creditCents: 0n, partnerNo: "K00038", currency: "EUR", originalCents: null, fxRateScaled: null, fxRateDate: null },
-        { account: "4125", debitCents: 0n, creditCents: 1242566n, partnerNo: null, currency: "EUR", originalCents: null, fxRateScaled: null, fxRateDate: null },
+        { account: "1200", debitCents: 1242566n, creditCents: 0n, partnerNo: "K00038", currency: "EUR", originalCents: null, fxRateScaled: null, fxRateDate: null, documentNo: null },
+        { account: "4125", debitCents: 0n, creditCents: 1242566n, partnerNo: null, currency: "EUR", originalCents: null, fxRateScaled: null, fxRateDate: null, documentNo: null },
       ],
     };
     const r = draftReversal(original, day("2026-10-31"), 99n, "corrected");

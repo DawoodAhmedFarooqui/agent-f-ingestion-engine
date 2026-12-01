@@ -18,10 +18,12 @@ export interface LineDraft {
   fxRateScaled: bigint | null;
   fxRateDate: Date | null;
   ruleNote: string;
+  /** Payment lines: the invoice this line settles. Null elsewhere. */
+  documentNo: string | null;
 }
 
 export interface EntryDraft {
-  entryType: "invoice" | "credit_note" | "reversal";
+  entryType: "invoice" | "credit_note" | "reversal" | "payment" | "bank_fee" | "refund";
   documentNo: string;
   partnerNo: string | null;
   postingDate: Date;
@@ -81,6 +83,7 @@ export function draftInvoiceEntry(
   const line = (account: string, amount: bigint, original: bigint, note: string, partnerNo: string | null = null): LineDraft => ({
     account, amountCents: amount, partnerNo, currency: inv.currency,
     originalCents: fx ? original : null, fxRateScaled: fx?.rate ?? null, fxRateDate: fx?.date ?? null, ruleNote: note,
+    documentNo: null,
   });
 
   let lines: LineDraft[];
@@ -136,7 +139,7 @@ export interface BookedEntry {
   documentNo: string;
   partnerNo: string | null;
   documentDate: Date;
-  lines: { account: string; debitCents: bigint; creditCents: bigint; partnerNo: string | null; currency: string; originalCents: bigint | null; fxRateScaled: bigint | null; fxRateDate: Date | null }[];
+  lines: { account: string; debitCents: bigint; creditCents: bigint; partnerNo: string | null; currency: string; originalCents: bigint | null; fxRateScaled: bigint | null; fxRateDate: Date | null; documentNo: string | null }[];
 }
 
 /** O-7: cancels a booked entry line by line. `sourceRowId` is the row that caused the reversal. */
@@ -160,6 +163,7 @@ export function draftReversal(entry: BookedEntry, postingDate: Date, sourceRowId
       fxRateScaled: l.fxRateScaled,
       fxRateDate: l.fxRateDate,
       ruleNote: `O-7 reversal of entry #${entry.id}`,
+      documentNo: l.documentNo,
     })),
   };
 }
