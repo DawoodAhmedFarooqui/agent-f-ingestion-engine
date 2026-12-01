@@ -235,6 +235,59 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
 - **Reason:** one bad row should not block the rest of the file (D-014), but it must stay visible to the
   finance lead.
 
+## D-025: Which version of a record counts ("corrected wins")
+- **Date:** 2026-11-30 · **Status:** accepted for validation; how corrections are *booked* stays open (O-7)
+- **Decision:**
+  - Rows with identical business content (the date format is ignored) are one record.
+  - Repeats within the same file are reported as info. Repeats in a later export are expected overlap and
+    raise no issue.
+  - When an invoice number has several different versions, the **single version marked `corrected` is
+    used, wherever it appears**.
+  - Without exactly one `corrected` version, the invoice is excluded (`INVOICE_VERSION_CONFLICT`, error)
+    until the finance lead decides.
+  - Partners: the latest version from a later export is used, with a warning (master data is expected to
+    change).
+- **Evidence (checked, and kept as a test):**
+  - All 12 invoices corrected in the first export have the corrected row priced about 5 % higher.
+  - All 10 of them that were paid were paid **exactly** the corrected amount, including the 4 where the
+    corrected row comes before the open row.
+  - The 5 delta corrections are about 10 % lower, and their customers had already paid the old amount (4 in
+    full, 1 half).
+  - Choosing by row order instead would book the wrong amounts for real, paid invoices: a mutation test
+    shows the evidence test then fails.
+- **Consequence:** 4–5 customers have overpaid after a correction. How to book that is O-8.
+
+## D-026: Validation runs inside every import run, over all loaded data
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - Validation is a pure function from staging to a resolved view plus findings (`validateAndResolve`).
+  - `ingest` runs it at the end of every run, inside the run's transaction, even when all files were
+    skipped.
+  - Findings are recorded as issues by fingerprint: a re-run updates `last_seen_run_id` instead of adding
+    duplicates.
+  - Later stages call the same resolver, so booking uses exactly what validation decided.
+  - The resolved view is **recomputed, not stored**; it is always derivable from immutable staging.
+- **Severity:**
+  - `error` excludes the item from booking until decided.
+  - `warning` keeps the item but needs review or a decision.
+  - `info` is a documented automatic step.
+- **Limitation:** an issue that is no longer found keeps its old `last_seen_run_id`. Reports must show
+  issues seen in the latest run as current. They are not deleted, so history is kept.
+
+## D-027: Exact checks where the data allows them, plausibility checks where it does not
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Exact:**
+  - VAT must equal net × rate, rounded half away from zero, to the cent. All 1,877 rows pass, so no
+    tolerance had to be invented.
+  - net + VAT must equal gross. 24 invoices are off by exactly 1 cent: a warning, kept for S4b (O-4).
+- **Plausibility only:**
+  - VAT id: country prefix matching the partner's country, followed by 8–12 letters or digits.
+  - IBAN: shape only, no checksum.
+- **Not done:** official per-country VAT id formats and VIES lookups, which would need an external service
+  (see O-11).
+- **Never automatic:** merging partners (K00004 and K00161 are reported as a possible duplicate) or filling
+  in a missing country (K00018 gets hints, not a value).
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)
@@ -268,9 +321,9 @@ assumes an answer silently.
   - How credit notes (`Gutschrift`, negative amounts) are offset against open invoices.
   - How "Rückerstattung Gutschrift" refunds, which have no IBAN, are matched to a credit note.
 - **O-7 Corrections:**
-  - Rows marked `corrected` appear to replace the earlier version of the same invoice number. Is that
-    always true, regardless of the order of the rows?
-  - How corrections arriving in the delta export are booked (reversal plus repost per D-007).
+  - *Which version counts* is settled for validation by D-025 (the `corrected` row, supported by the bank
+    data). To confirm with the finance lead.
+  - Still open: how corrections arriving in the delta export are booked (reversal plus repost per D-007).
 - **O-8 Payment differences:** what gets booked, and what becomes an issue, for:
   - partial payments (often exactly half the invoice);
   - differences of exactly ±10.00 €;
@@ -283,3 +336,10 @@ assumes an answer silently.
     finance lead, not an automatic rule.
   - Most IBANs in the export fail checksum validation (synthetic data), so IBANs are checked for format
     only, not rejected on checksum. To be confirmed.
+- **O-11 Foreign VAT ids:** by official formats, the export's FR, NL and PL VAT ids look wrong:
+  - FR ids have 9 digits (FR + 2 characters + 9 digits expected);
+  - NL ids lack the "B01" suffix;
+  - PL ids have 9 digits (10 expected).
+
+  They pass the plausibility check (D-027). Whether zero-rated EU supplies to these customers are valid
+  without verified VAT ids is a question for the tax advisor.

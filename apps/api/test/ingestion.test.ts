@@ -12,6 +12,7 @@ import { resolveInputFiles } from "../src/ingestion/source-files.js";
 import { IssuesService } from "../src/issues/issues.service.js";
 import { INVOICE_HEADER } from "../src/parse/records.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { ValidationService } from "../src/validation/validation.service.js";
 import { API_DIR, freshMigratedTestDatabase, TEST_DATABASE_URL } from "./helpers/db.js";
 
 const EXPORT_DIR = path.resolve(API_DIR, "../../export");
@@ -44,7 +45,8 @@ async function tempDir(): Promise<string> {
 beforeAll(() => {
   process.env.DATABASE_URL = TEST_DATABASE_URL; // read by PrismaService
   prisma = new PrismaService();
-  service = new IngestionService(prisma, new IssuesService());
+  const issues = new IssuesService();
+  service = new IngestionService(prisma, issues, new ValidationService(issues));
 });
 beforeEach(freshMigratedTestDatabase);
 afterAll(async () => {
@@ -63,9 +65,11 @@ describe("ingesting the real export", () => {
       ["bank_transactions.json", "loaded", 1362, 1362, 0],
     ]);
     // Header lines are source rows too: 26 + 162 + 235 + 1733 + 1362 (JSON has no header).
+    // 72 issues come from validation (breakdown per rule in validation.test.ts); none from parsing.
     expect(await counts()).toEqual({
-      files: 5, rows: 3518, partners: 161, invoices: 1732, txs: 1362, statements: 1, fx: 234, accounts: 25, issues: 0,
+      files: 5, rows: 3518, partners: 161, invoices: 1732, txs: 1362, statements: 1, fx: 234, accounts: 25, issues: 72,
     });
+    expect(await prisma.issue.count({ where: { ruleId: PARSE_ROW_INVALID } })).toBe(0);
     const files = await prisma.sourceFile.findMany({ orderBy: { id: "asc" } });
     expect(files.find((f) => f.fileName === "partners.csv")?.encoding).toBe("windows-1252");
     const run = await prisma.importRun.findFirstOrThrow();
@@ -106,7 +110,8 @@ describe("ingesting the real export", () => {
     const before = await counts();
     const delta = await ingest([DELTA]);
     expect(delta.files).toMatchObject([{ fileName: DELTA, status: "loaded", rows: 145, staged: 145 }]);
-    expect(await counts()).toEqual({ ...before, files: 6, rows: before.rows + 146, invoices: 1732 + 145 });
+    // +5 issues: the five invoices the delta corrects (INVOICE_CORRECTED).
+    expect(await counts()).toEqual({ ...before, files: 6, rows: before.rows + 146, invoices: 1732 + 145, issues: before.issues + 5 });
     // The whole directory afterwards: everything is already known.
     const all = await ingest([EXPORT_DIR]);
     expect(all.files.map((f) => f.status)).toEqual(Array(6).fill("skipped"));
@@ -157,14 +162,16 @@ describe("failures", () => {
     expect(await prisma.sourceRow.count()).toBe(3);
     expect(await prisma.stgInvoice.count()).toBe(1);
 
-    const issue = await prisma.issue.findFirstOrThrow({ include: { sourceRows: { include: { sourceRow: true } } } });
+    const parseIssues = { ruleId: PARSE_ROW_INVALID };
+    expect(await prisma.issue.count({ where: parseIssues })).toBe(1);
+    const issue = await prisma.issue.findFirstOrThrow({ where: parseIssues, include: { sourceRows: { include: { sourceRow: true } } } });
     expect(issue).toMatchObject({ ruleId: PARSE_ROW_INVALID, severity: "error", entityKey: "invoices.csv#3" });
     expect(issue.message).toContain("Datum");
     expect(issue.message).toContain("Netto");
     expect(issue.sourceRows.map((l) => l.sourceRow.rawText)).toEqual([bad]);
 
     await ingest(["invoices.csv"], dir); // same bytes: skipped, no second issue
-    expect(await prisma.issue.count()).toBe(1);
+    expect(await prisma.issue.count({ where: parseIssues })).toBe(1);
   });
 
   it("does not allow staged rows to be changed or deleted", async () => {

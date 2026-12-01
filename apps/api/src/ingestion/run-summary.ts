@@ -1,3 +1,4 @@
+import type { ValidationSummary } from "../validation/validation.service.js";
 import type { FileKind } from "./source-files.js";
 
 export interface FileSummary {
@@ -21,6 +22,8 @@ export interface FileSummary {
 export interface RunSummary {
   runId: number;
   files: FileSummary[];
+  /** Result of validating all staging data at the end of the run. */
+  validation?: ValidationSummary;
 }
 
 /** Plain-text table for the CLI. */
@@ -48,5 +51,16 @@ export function formatRunSummary(s: RunSummary): string {
     rowErrors > 0
       ? `${rowErrors} row(s) could not be read. They are stored as source rows and listed as issues (rule PARSE_ROW_INVALID).`
       : "Every row was read.",
+    ...(s.validation ? ["", formatValidation(s.validation)] : []),
+  ].join("\n");
+}
+
+function formatValidation(v: ValidationSummary): string {
+  const width = Math.max(4, ...v.rules.map((r) => r.ruleId.length));
+  return [
+    `Validation of all loaded data: ${v.partners} partners, ${v.invoices} invoices and ${v.bankTransactions} bank transactions usable; ` +
+      `${v.excluded} item(s) excluded until decided.`,
+    v.rules.length ? `  ${"rule".padEnd(width)}  severity  count` : "  No findings.",
+    ...v.rules.map((r) => `  ${r.ruleId.padEnd(width)}  ${r.severity.padEnd(8)}  ${String(r.count).padStart(5)}`),
   ].join("\n");
 }

@@ -11,6 +11,7 @@ import {
   parsePartners,
 } from "../parse/records.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { ValidationService } from "../validation/validation.service.js";
 import type { FileSummary, RunSummary } from "./run-summary.js";
 import type { InputFile } from "./source-files.js";
 import { accountRow, bankTransactionRow, fxRateRow, invoiceRow, partnerRow } from "./staging.js";
@@ -39,12 +40,15 @@ export class IngestionService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(IssuesService) private readonly issues: IssuesService,
+    @Inject(ValidationService) private readonly validation: ValidationService,
   ) {}
 
   /**
    * Loads the given files as one import run. All-or-nothing: either every file of the run is
    * stored (new content loaded, known content skipped) and the run is marked succeeded, or nothing
    * from the run remains and the run is marked failed with the reason.
+   * Validation runs over all staging data (not only this run's files) at the end of every run,
+   * inside the same transaction, so the issue list always reflects everything loaded so far.
    */
   async ingest(files: readonly InputFile[], command: string): Promise<RunSummary> {
     // Committed on its own, before any loading, so even a crash leaves a visible trace of the run.
@@ -55,7 +59,8 @@ export class IngestionService {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INGEST_LOCK_KEY}::bigint)`;
           const summaries: FileSummary[] = [];
           for (const file of files) summaries.push(await this.loadFile(tx, run.id, file));
-          const summary: RunSummary = { runId: Number(run.id), files: summaries };
+          const validation = await this.validation.validate(tx, run.id);
+          const summary: RunSummary = { runId: Number(run.id), files: summaries, validation };
           await tx.importRun.update({
             where: { id: run.id },
             data: { status: "succeeded", finishedAt: new Date(), summary: summary as unknown as Prisma.InputJsonValue },
