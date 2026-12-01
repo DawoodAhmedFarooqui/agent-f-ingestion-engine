@@ -10,6 +10,8 @@
     "migrate": "tsx src/prisma/verify-migrations.ts && prisma migrate deploy",
     "migrate:dev": "prisma migrate dev",
     "ingest": "tsx src/cli/ingest.ts",
+    "report": "tsx src/cli/report.ts",
+    "trace": "tsx src/cli/report.ts trace",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

@@ -404,6 +404,41 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
   - It was already applied, so the `document_no` column came in a second migration
     (`payment_line_document_no`) rather than by editing an applied one (D-019).
 
+## D-033: Reports are computed by SQL, carry self-checks, and keep personal data out of the hand-in
+- **Date:** 2026-11-30 · **Status:** accepted
+- **Decision:**
+  - `npm run report` builds the reports from the database with plain SQL, so every figure can be reproduced:
+    - the trial balance;
+    - open items per invoice (EUR and original currency, status, days overdue at the end of the statement
+      period);
+    - balances per partner;
+    - the bank reconciliation;
+    - current issues.
+  - **Seven self-checks** run every time, and the command exits with 1 if any fails:
+    1. total debits = credits;
+    2. every entry balances;
+    3. customer balances add up to account 1200;
+    4. supplier balances add up to account 3300;
+    5. open items + refunds reconcile to 1200;
+    6. open supplier items reconcile to 3300;
+    7. EUR bank lines in 1800 = booked EUR statement lines.
+  - `npm run trace -- <invoice or TX id>` shows where a number came from:
+    - every received version, with file, line and raw text;
+    - every journal entry and reversal, with rule notes;
+    - the payments;
+    - the issues, current or historical.
+- **Privacy:**
+  - `docs/results.md` (committed) contains partner numbers and aggregates only. A test checks that no
+    partner name, e-mail, IBAN or contact person appears in it.
+  - Full lists with names go to CSV files in a git-ignored `reports/` directory.
+- **Stated plainly in the results:**
+  - The bank balance cannot be proved: the export has no opening or closing balance.
+  - The 25 unidentified receipts are listed, but not booked.
+  - USD payment values are estimates.
+- **Reproducibility:** `docs/results.md` is generated from a fresh database loaded the documented way (first
+  export, then delta), so it shows the 5 delta reversals. The development database, booked after loading,
+  has none.
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)

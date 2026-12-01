@@ -7,3 +7,5 @@ dist/
 coverage/
 # Prisma Client is generated from prisma/schema.prisma (npm install runs prisma generate)
 apps/api/src/generated/
+# Report CSVs contain customer names (npm run report -- --csv reports)
+reports/
