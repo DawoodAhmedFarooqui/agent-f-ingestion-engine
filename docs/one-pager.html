@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ingestion engine: one-pager</title>
+<style>
+  @page { size: A4; margin: 13mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.3pt; line-height: 1.36; color: #1f1f1c; margin: 0; }
+  h1 { font-size: 15pt; margin: 0 0 1mm; letter-spacing: -0.01em; }
+  .sub { color: #6b665a; font-size: 8.6pt; margin-bottom: 3mm; }
+  h2 { font-size: 9.6pt; text-transform: uppercase; letter-spacing: 0.06em; color: #b5481d; margin: 3.2mm 0 1.2mm; border-bottom: 1px solid #e6e0cc; padding-bottom: 0.6mm; }
+  p { margin: 0 0 1.4mm; }
+  ul { margin: 0; padding-left: 4.2mm; }
+  li { margin: 0 0 1mm; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.7pt; }
+  td { padding: 0.7mm 1.6mm 0.7mm 0; vertical-align: top; border-bottom: 1px solid #f0ece0; }
+  td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  code { font-family: Menlo, monospace; font-size: 8.2pt; background: #f3f1e8; padding: 0 1mm; border-radius: 2px; }
+  b { font-weight: 650; }
+  .foot { margin-top: 2.4mm; font-size: 8.2pt; color: #6b665a; }
+</style>
+</head>
+<body>
+<h1>Ingestion engine for Nordlicht Werkzeuge GmbH</h1>
+<div class="sub">Dawood Ahmed · Agent F case study, Full-Stack Engineer (Data, Infrastructure &amp; AI) · Repository: [link] ·
+Run it: <code>docker compose up --build</code></div>
+
+<h2>What I built</h2>
+<p>A CLI-first engine (TypeScript, NestJS, Prisma, PostgreSQL 16) that loads the old system's export, validates it, books every
+invoice, credit note and payment to the customer's SKR04 accounts, and tells the finance lead what loaded, what did not, and what
+only they can decide. Every booked number traces back to its file and line: <code>npm run trace -- RE-2026-00194</code> shows
+both versions of that invoice as received, the original booking, its reversal when the delta corrected it, the rebooking, the
+payment, and the open credit. The second export loads after the first. Re-running is safe, and a failed run leaves nothing behind.</p>
+
+<div class="cols">
+<div>
+<h2>The numbers it produced</h2>
+<table>
+<tr><td>Files loaded / source rows / unreadable rows</td><td class="n">6 / 3,664 / 0</td></tr>
+<tr><td>Invoices and credit notes booked (after duplicates and versions)</td><td class="n">1,770</td></tr>
+<tr><td>Delta corrections: reversed and rebooked on 31.10.2026</td><td class="n">5</td></tr>
+<tr><td>Bank lines booked (payments / fees / refunds)</td><td class="n">1,299 / 30 / 8</td></tr>
+<tr><td>Bank lines not booked: unknown payers, no clearing account</td><td class="n">25 (14,457.20 €)</td></tr>
+<tr><td>Journal entries; debits = credits</td><td class="n">3,117; 45,268,285.95 €</td></tr>
+<tr><td>Open receivables / payables</td><td class="n">4,858,694.49 € / 999,978.99 €</td></tr>
+<tr><td>Invoices part-paid / overpaid / with FX difference</td><td class="n">56 / 22 / 33</td></tr>
+<tr><td>Issues: errors / warnings / info, each linked to its rows</td><td class="n">25 / 165 / 31</td></tr>
+<tr><td>Self-checks passing (ledger, open items, bank)</td><td class="n">7 of 7</td></tr>
+<tr><td>Tests, from a clean checkout in Docker</td><td class="n">226</td></tr>
+</table>
+</div>
+<div>
+<h2>Decisions that mattered</h2>
+<ul>
+<li><b>Accounting rules before code, checked against the data.</b> "The corrected version wins" is supported by the bank: all 10 paid
+corrected invoices were paid exactly the corrected amount. "Last row wins" would book wrong amounts. All 18 "±10 €" differences are
+overpayments. 12 rules were written up with evidence, approved, then implemented.</li>
+<li><b>The database enforces the books, not just the code.</b> Integer cents. An append-only journal where corrections are reversals.
+A deferred trigger refuses any unbalanced entry at commit (a deliberately injected 1-cent error made it reject the whole run).</li>
+<li><b>Re-runnable by design.</b> Files are identified by content hash; a run is all-or-nothing; issues are fingerprinted, so the finance
+lead's decisions survive re-runs and new exports.</li>
+<li><b>No AI model at runtime.</b> Every number comes from a rule and a source row. "The model said so" is not something a tax
+advisor accepts.</li>
+<li><b>Nothing invented.</b> No FX or clearing accounts were approved, so those amounts stay open, visibly, instead of landing on
+made-up accounts.</li>
+</ul>
+</div>
+</div>
+
+<div class="cols">
+<div>
+<h2>What I left out, and why</h2>
+<ul>
+<li><b>React UI:</b> the CLI and reports cover the workflow; correctness first. The services are ready to be wrapped in REST.</li>
+<li><b>FX gain/loss and clearing bookings:</b> waiting for the finance lead to confirm the account numbers.</li>
+<li><b>Partner merge, refunds and write-offs of overpayments:</b> they need those accounts.</li>
+<li><b>VIES checks of VAT IDs:</b> they would send customer data to an external service. Questions for the tax advisor are listed instead
+(7 % VAT on tools, VAT on insurance, a zero-rated customer without a VAT ID).</li>
+<li><b>Proving the bank balance:</b> impossible, because the export has no opening or closing balance. Every statement line is booked or listed.</li>
+</ul>
+</div>
+<div>
+<h2>How I directed the agent</h2>
+<ul>
+<li>One Claude Code agent, in small approved sections, each its own commit. A design came first, then code, then tests, a self-review,
+and a stop.</li>
+<li><b>Verification it had to apply to its own work:</b> evidence queries before stating a rule; mutation checks (break a rule, and a test
+must fail); a run from a clean checkout.</li>
+<li><b>11 of its mistakes are logged with how they were caught:</b> a trigger that rejected every entry, a false claim in a draft,
+guessed test counts, a test needing a database that only existed on my machine. Fixes went into new migrations, never
+into edited history.</li>
+</ul>
+</div>
+</div>
+<div class="foot">Details: README · docs/customer-document · design-document · accounting-rules · decision-log (37 decisions) · agent-log · results (generated from the database).</div>
+</body>
+</html>

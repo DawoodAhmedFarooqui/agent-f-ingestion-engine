@@ -9,3 +9,5 @@ coverage/
 apps/api/src/generated/
 # Report CSVs contain customer names (npm run report -- --csv reports)
 reports/
+# Personal submission drafts (video script, e-mail): not part of the repository
+private/
