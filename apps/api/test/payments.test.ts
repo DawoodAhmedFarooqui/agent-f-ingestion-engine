@@ -38,7 +38,7 @@ describe("payments in the real export", () => {
     const run = await ingest(BASE_FILES);
     expect(run.payments).toEqual({
       payments: 1299, // 1,202 exact + 19 multi-invoice + 55 half + 18 over by 10.00 + 5 tied to invoices corrected later
-      bankFees: 30, refunds: 8, unchanged: 0,
+      bankFees: 30, refunds: 8, unchanged: 0, reversed: 0,
       notBooked: 25, // "Rechnung" from unknown payers: no clearing account (O-9)
       partial: 56, overpaid: 18, fxDifferences: 33,
     });

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { HealthController } from "./health/health.controller.js";
+import { DecisionsModule } from "./decisions/decisions.module.js";
 import { IngestionModule } from "./ingestion/ingestion.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { ReportingModule } from "./reporting/reporting.module.js";
@@ -10,7 +11,7 @@ import { ReportingModule } from "./reporting/reporting.module.js";
  * not a Nest module: it is pure functions with no state or dependencies to inject.
  */
 @Module({
-  imports: [PrismaModule, IngestionModule, ReportingModule],
+  imports: [PrismaModule, IngestionModule, ReportingModule, DecisionsModule],
   controllers: [HealthController],
 })
 export class AppModule {}

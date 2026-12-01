@@ -28,6 +28,8 @@ export interface PaymentSummary {
   unchanged: number;
   /** Not booked (unidentified, unknown invoice, ...): each is an error issue. */
   notBooked: number;
+  /** Reversed in this run because the decision that caused them was withdrawn (D-035). */
+  reversed: number;
   /** Invoices with an open difference after all payments. */
   partial: number;
   overpaid: number;
@@ -53,7 +55,7 @@ export class AccountingService {
     const ctx = { fxRates: resolved.fxRates, chart: new Set(resolved.accounts.keys()) };
     const active = await tx.journalEntry.findMany({
       where: { entryType: { in: ["invoice", "credit_note"] }, reversedBy: null },
-      include: { lines: { orderBy: { lineNo: "asc" } } },
+      include: { lines: { orderBy: { lineNo: "asc" } }, decision: { select: { withdrawnAt: true } } },
     });
     const activeByDoc = new Map(active.map((e) => [e.documentNo, e]));
 
@@ -89,6 +91,8 @@ export class AccountingService {
         summary.notBooked++;
         continue;
       }
+      const decisionId = resolved.decidedVersions.get(no);
+      if (decisionId !== undefined) result.value.decisionId = decisionId;
       if (existing) {
         drafts.push(draftReversal(existing as BookedEntry, postingDate, inv.ref.sourceRowId,
           `corrected version in ${inv.ref.fileName} row ${inv.ref.rowNumber}`));
@@ -101,6 +105,12 @@ export class AccountingService {
 
     for (const e of active) {
       if (resolved.invoices.has(e.documentNo)) continue;
+      if (e.decisionId !== null && e.decision?.withdrawnAt) {
+        // S8 / D-035: booked only because of a decision that is now withdrawn: cancel it on its own posting date.
+        drafts.push(draftReversal(e as BookedEntry, e.postingDate, e.sourceRowId, `decision #${e.decisionId} withdrawn`, e.decisionId));
+        summary.corrected++;
+        continue;
+      }
       await this.problem(tx, runId, e.documentNo, e.sourceRowId, `entry-${e.id}`, "BOOKING_ENTRY_NO_LONGER_VALID",
         `${e.documentNo} is booked (entry #${e.id}) but is no longer a valid invoice after validation. ` +
           `No approved rule reverses it automatically; the finance lead must decide.`);
@@ -118,7 +128,7 @@ export class AccountingService {
         data: drafts.slice(i, i + CHUNK).map((d) => ({
           entryType: d.entryType, documentNo: d.documentNo, partnerNo: d.partnerNo, postingDate: d.postingDate,
           documentDate: d.documentDate, description: d.description, ruleId: d.ruleId, sourceRowId: d.sourceRowId,
-          bookedInRunId: runId, reversesEntryId: d.reversesEntryId,
+          bookedInRunId: runId, reversesEntryId: d.reversesEntryId, decisionId: d.decisionId ?? null,
         })),
         select: { id: true, entryType: true, documentNo: true, sourceRowId: true },
       });
@@ -148,14 +158,31 @@ export class AccountingService {
       if (p.type === "customer") customersByName.set(p.name, [...(customersByName.get(p.name) ?? []), no]);
       if (p.iban && !partnerByIban.has(p.iban)) partnerByIban.set(p.iban, no); // first by partner number
     }
-    const ctx = { invoices, customersByName, partnerByIban, fxRates: resolved.fxRates, chart: new Set(resolved.accounts.keys()) };
+    const ctx = {
+      invoices, customersByName, partnerByIban, fxRates: resolved.fxRates, chart: new Set(resolved.accounts.keys()),
+      assignments: resolved.decisions.paymentAssignments,
+    };
 
-    const alreadyBooked = new Set(
-      (await tx.journalEntry.findMany({ where: { entryType: { in: ["payment", "bank_fee", "refund"] } }, select: { sourceRowId: true } }))
-        .map((e) => e.sourceRowId),
-    );
-    const summary: PaymentSummary = { payments: 0, bankFees: 0, refunds: 0, unchanged: 0, notBooked: 0, partial: 0, overpaid: 0, fxDifferences: 0 };
+    // Active bank-row entries. One booked because of a decision that is now withdrawn is reversed on its
+    // own posting date (D-035), and its transaction is treated as not booked again.
+    const bookedEntries = await tx.journalEntry.findMany({
+      where: { entryType: { in: ["payment", "bank_fee", "refund"] }, reversedBy: null },
+      include: { lines: { orderBy: { lineNo: "asc" } }, decision: { select: { withdrawnAt: true } } },
+    });
     const drafts = [];
+    let reversedCount = 0;
+    const alreadyBooked = new Set<bigint>();
+    for (const e of bookedEntries) {
+      if (e.decisionId !== null && e.decision?.withdrawnAt) {
+        drafts.push(draftReversal(e as BookedEntry, e.postingDate, e.sourceRowId, `decision #${e.decisionId} withdrawn`, e.decisionId));
+        reversedCount++;
+      } else {
+        alreadyBooked.add(e.sourceRowId);
+      }
+    }
+    const summary: PaymentSummary = {
+      payments: 0, bankFees: 0, refunds: 0, unchanged: 0, notBooked: 0, reversed: reversedCount, partial: 0, overpaid: 0, fxDifferences: 0,
+    };
     const txs = [...resolved.bankTransactions.values()].sort((a, b) => (a.value.transactionId < b.value.transactionId ? -1 : 1));
     for (const t of txs) {
       const plan = planPayment(t, ctx);
@@ -188,7 +215,7 @@ export class AccountingService {
     // Differences per invoice, over all payments booked so far (recomputed every run, so a later
     // correction can turn an exact payment into an overpayment).
     const paymentLines = await tx.journalLine.findMany({
-      where: { documentNo: { not: null }, account: { in: [ACCOUNTS.receivables, ACCOUNTS.payables] }, entry: { entryType: "payment" } },
+      where: { documentNo: { not: null }, account: { in: [ACCOUNTS.receivables, ACCOUNTS.payables] }, entry: { entryType: "payment", reversedBy: null } },
       include: { entry: { select: { sourceRowId: true } } },
     });
     const payments: PaymentLine[] = paymentLines.map((l) => {

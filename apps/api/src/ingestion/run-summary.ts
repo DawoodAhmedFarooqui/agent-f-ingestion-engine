@@ -65,7 +65,8 @@ export function formatRunSummary(s: RunSummary): string {
 function formatPayments(p: PaymentSummary): string {
   return [
     `Booking of bank transactions: ${p.payments} payments, ${p.bankFees} bank fees, ${p.refunds} refunds booked; ` +
-      `${p.unchanged} unchanged; ${p.notBooked} not booked (error issues, e.g. unidentified payers).`,
+      `${p.unchanged} unchanged; ${p.notBooked} not booked (error issues, e.g. unidentified payers)` +
+      (p.reversed ? `; ${p.reversed} reversed because their decision was withdrawn.` : "."),
     `  Open differences per invoice: ${p.partial} part-paid, ${p.overpaid} overpaid, ${p.fxDifferences} exchange-rate differences ` +
       "(warnings; they stay open on the partner account).",
   ].join("\n");

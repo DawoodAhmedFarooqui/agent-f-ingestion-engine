@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
+import { loadActiveDecisions } from "../decisions/decisions.service.js";
 import { IssuesService } from "../issues/issues.service.js";
 import { validateAndResolve } from "./resolve.js";
 import { fingerprintOf, type Finding, type ResolvedData, type RowRef, type Staged, type StagedData } from "./types.js";
@@ -57,7 +58,7 @@ export class ValidationService {
 
   /** The resolved view later stages must use (no side effects). */
   async resolve(db: Db): Promise<ResolvedData> {
-    return validateAndResolve(await this.loadStaged(db)).resolved;
+    return validateAndResolve(await this.loadStaged(db), await loadActiveDecisions(db)).resolved;
   }
 
   /**
@@ -65,7 +66,7 @@ export class ValidationService {
    * Returns the resolved view too, so booking uses exactly what validation decided.
    */
   async validate(db: Db, runId: bigint): Promise<{ summary: ValidationSummary; resolved: ResolvedData }> {
-    const { resolved, findings } = validateAndResolve(await this.loadStaged(db));
+    const { resolved, findings } = validateAndResolve(await this.loadStaged(db), await loadActiveDecisions(db));
     for (const f of findings) {
       await this.issues.record(db, {
         runId,

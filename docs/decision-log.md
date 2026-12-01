@@ -439,6 +439,57 @@ Significant decisions, in the order they were made. Status is **accepted** (agre
   export, then delta), so it shows the 5 delta reversals. The development database, booked after loading,
   has none.
 
+## D-034: Decisions are applied by re-running the pipeline, not by editing results
+- **Date:** 2026-12-01 · **Status:** accepted
+- **Decision:**
+  - The finance lead records a decision against an issue with `npm run decide`. The command then
+    re-evaluates the books at once: it starts an import run with no new files, which validates and books
+    with the decision applied.
+  - **Decision types:**
+
+    | Type | For | Effect |
+    |---|---|---|
+    | `assign_to_invoice` | unidentified payment | booked against the chosen invoice |
+    | `choose_version` | invoice version conflict | the chosen version is booked |
+    | `acknowledge` | any issue | seen, left as it is; no booking effect |
+
+  - Entries a decision caused carry its id (`journal_entry.decision_id`). Their line notes say "assigned by
+    decision #n".
+- **Integrity:**
+  - At most one active decision per issue (database index, S1).
+  - Decisions are never deleted; withdrawing one records who, when and why.
+  - Invalid decisions (wrong type for the rule, an invoice that is not booked, a row that is not part of
+    the conflict, a missing reason or author) are refused, and nothing changes.
+  - Decisions survive re-runs and new exports, because they are attached to fingerprinted issues (D-026).
+- **Reports:** the issue summary shows how many current issues are decided.
+- **Not implemented, and why:**
+  - **Merging partners:** it has no booking effect here (payments match by invoice number), so
+    `acknowledge` records the finance lead's view.
+  - **Refunding or writing off overpayments, and booking FX differences:** these need accounts that are not
+    set up (D-032).
+
+## D-035: Withdrawing a decision reverses its bookings on their original posting date
+- **Date:** 2026-12-01 · **Status:** accepted by engineering; **to confirm with the finance lead**
+- **Decision:** when a decision is withdrawn, every active entry it caused is reversed in full, with rule
+  `D-035` and the same `decision_id`. The transaction or invoice then counts as not booked again, and its
+  original issue is current again.
+- **Posting date:** the original entry's posting date. The booking was made in error, so the cancellation
+  removes it from the same period.
+- **Alternative:** post on the date of the withdrawal. That leaves the period's result unchanged, but shows
+  a booking that never should have existed. The approved rules (O-7) only cover corrections from a later
+  export, so this choice is flagged for the finance lead.
+
+## D-036: Shell steps stop at the first failure
+- **Date:** 2026-12-01 · **Status:** accepted
+- **What happened:**
+  - For the second time (see D-032), a schema edit failed its assertion, but the following commands in the
+    same shell step still ran.
+  - Prisma therefore created **and applied an empty migration** (`journal_entry_decision`). It is a no-op,
+    but it is in migration history, and the checksum guard rightly forbids editing or deleting it.
+  - The intended change went into `journal_entry_decision_id`.
+- **Decision:** multi-step commands now run with `set -e` (or every step chained with `&&`), so a failed edit
+  stops everything after it.
+
 ---
 
 ## Open accounting assumptions (to resolve in S4b)

@@ -1,3 +1,4 @@
+import type { ActiveDecisions } from "../decisions/decisions.service.js";
 import type {
   StgAccount,
   StgBankTransaction,
@@ -74,4 +75,8 @@ export interface ResolvedData {
   accounts: Map<string, Staged<StgAccount>>;
   /** Items left out of the resolved view, with the rule that excluded them. */
   excluded: { entityType: Finding["entityType"]; entityKey: string; ruleId: string }[];
+  /** Active finance-lead decisions applied to this view (S8). */
+  decisions: ActiveDecisions;
+  /** Invoices whose version was chosen by a decision: invoice number -> decision id. */
+  decidedVersions: Map<string, bigint>;
 }

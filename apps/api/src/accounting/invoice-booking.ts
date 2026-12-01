@@ -32,6 +32,8 @@ export interface EntryDraft {
   ruleId: string;
   sourceRowId: bigint;
   reversesEntryId: bigint | null;
+  /** The finance-lead decision that caused this entry (S8), if any. */
+  decisionId?: bigint | null;
   lines: LineDraft[];
 }
 
@@ -142,16 +144,20 @@ export interface BookedEntry {
   lines: { account: string; debitCents: bigint; creditCents: bigint; partnerNo: string | null; currency: string; originalCents: bigint | null; fxRateScaled: bigint | null; fxRateDate: Date | null; documentNo: string | null }[];
 }
 
-/** O-7: cancels a booked entry line by line. `sourceRowId` is the row that caused the reversal. */
-export function draftReversal(entry: BookedEntry, postingDate: Date, sourceRowId: bigint, reason: string): EntryDraft {
+/**
+ * Cancels a booked entry line by line. `sourceRowId` is the row that caused the reversal.
+ * O-7 for corrections from a later export; D-035 when the decision that caused the entry was withdrawn.
+ */
+export function draftReversal(entry: BookedEntry, postingDate: Date, sourceRowId: bigint, reason: string, decisionId: bigint | null = null): EntryDraft {
   return {
+    decisionId,
     entryType: "reversal",
     documentNo: entry.documentNo,
     partnerNo: entry.partnerNo,
     postingDate,
     documentDate: entry.documentDate,
     description: `Reversal of entry #${entry.id} (${entry.documentNo}): ${reason}`,
-    ruleId: "O-7",
+    ruleId: decisionId === null ? "O-7" : "D-035",
     sourceRowId,
     reversesEntryId: entry.id,
     lines: entry.lines.map((l) => ({
@@ -162,7 +168,7 @@ export function draftReversal(entry: BookedEntry, postingDate: Date, sourceRowId
       originalCents: l.originalCents === null ? null : -l.originalCents,
       fxRateScaled: l.fxRateScaled,
       fxRateDate: l.fxRateDate,
-      ruleNote: `O-7 reversal of entry #${entry.id}`,
+      ruleNote: decisionId === null ? `O-7 reversal of entry #${entry.id}` : `D-035 reversal of entry #${entry.id}: decision #${decisionId} withdrawn`,
       documentNo: l.documentNo,
     })),
   };

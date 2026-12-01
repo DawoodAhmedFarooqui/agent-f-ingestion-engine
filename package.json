@@ -14,6 +14,8 @@
     "ingest": "npm run ingest -w apps/api --",
     "report": "npm run report -w apps/api --",
     "trace": "npm run trace -w apps/api --",
+    "issues": "npm run issues -w apps/api --",
+    "decide": "npm run decide -w apps/api --",
     "test": "npm test -w apps/api",
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",

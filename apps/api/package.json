@@ -12,6 +12,8 @@
     "ingest": "tsx src/cli/ingest.ts",
     "report": "tsx src/cli/report.ts",
     "trace": "tsx src/cli/report.ts trace",
+    "issues": "tsx src/cli/decide.ts issues",
+    "decide": "tsx src/cli/decide.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

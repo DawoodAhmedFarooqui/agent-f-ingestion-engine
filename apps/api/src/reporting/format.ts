@@ -118,7 +118,9 @@ export function formatResultsMarkdown(r: Report): string {
     `${issueTotal} current issues: ${bySeverity("error")} errors (not booked until decided), ${bySeverity("warning")} warnings (booked, need review), ` +
       `${bySeverity("info")} info (handled by a documented rule). ${r.staleIssues} older issue(s) no longer apply and are kept as history.`,
     "",
-    table(["Severity", "Rule", "Count"], r.currentIssues.map((i) => [i.severity, i.ruleId, String(i.count)]), [2]),
+    table(["Severity", "Rule", "Count", "Decided"], r.currentIssues.map((i) => [i.severity, i.ruleId, String(i.count), String(i.decided)]), [2, 3]),
+    "",
+    "Decide with `npm run issues` and `npm run decide` (see the README); each decision is re-evaluated at once.",
     "",
     "## How to check any number",
     "",

@@ -128,7 +128,8 @@ model Decision {
   withdrawnBy     String?   @map("withdrawn_by")
   withdrawnReason String?   @map("withdrawn_reason")
 
-  issue Issue @relation(fields: [issueId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  issue          Issue          @relation(fields: [issueId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  journalEntries JournalEntry[]
 
   @@map("decision")
 }
@@ -268,12 +269,15 @@ model JournalEntry {
   bookedInRunId   BigInt   @map("booked_in_run_id")
   /// Set on reversals: the entry this one cancels. At most one reversal per entry.
   reversesEntryId BigInt?  @unique @map("reverses_entry_id")
+  /// Set when the entry was booked because of a finance-lead decision (S8); withdrawing it reverses the entry.
+  decisionId      BigInt?  @map("decision_id")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   sourceRow   SourceRow     @relation(fields: [sourceRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   bookedInRun ImportRun     @relation(fields: [bookedInRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   reverses    JournalEntry? @relation("Reversal", fields: [reversesEntryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   reversedBy  JournalEntry? @relation("Reversal")
+  decision    Decision?     @relation(fields: [decisionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   lines       JournalLine[]
 
   @@index([documentNo])

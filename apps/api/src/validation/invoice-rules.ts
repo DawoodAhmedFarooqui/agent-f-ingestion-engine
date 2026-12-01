@@ -30,10 +30,12 @@ export function resolveInvoices(
   rows: readonly Staged<StgInvoice>[],
   partners: Map<string, Staged<StgPartner>>,
   currenciesWithRates: ReadonlySet<string>,
-): { invoices: Map<string, Staged<StgInvoice>>; findings: Finding[]; excluded: Set<string> } {
+  versionChoices: ReadonlyMap<string, { sourceRowId: bigint; decisionId: bigint }> = new Map(),
+): { invoices: Map<string, Staged<StgInvoice>>; findings: Finding[]; excluded: Set<string>; decidedVersions: Map<string, bigint> } {
   const findings: Finding[] = [];
   const invoices = new Map<string, Staged<StgInvoice>>();
   const excluded = new Set<string>();
+  const decidedVersions = new Map<string, bigint>();
 
   for (const group of groupVersions(rows, (i) => i.invoiceNo, invoiceContent)) {
     const no = group.key;
@@ -58,7 +60,16 @@ export function resolveInvoices(
       invoices.set(no, chosen.first);
       findings.push(correctionFinding(no, chosen, replaced));
     } else {
-      excluded.add(no);
+      // S8: the finance lead may choose the valid version; the conflict stays reported (it is a fact
+      // about the data) but the invoice is no longer excluded.
+      const choice = versionChoices.get(no);
+      const chosenRow = choice && group.versions.flatMap((v) => v.rows).find((r) => r.ref.sourceRowId === choice.sourceRowId);
+      if (chosenRow) {
+        invoices.set(no, chosenRow);
+        decidedVersions.set(no, choice.decisionId);
+      } else {
+        excluded.add(no);
+      }
       findings.push({
         ruleId: "INVOICE_VERSION_CONFLICT", severity: "error", entityType: "invoice", entityKey: no,
         message: `${no} has ${group.versions.length} different versions and ${corrected.length === 0 ? "none" : corrected.length} marked "corrected"; ` +
@@ -75,7 +86,7 @@ export function resolveInvoices(
     if (errors.some((f) => f.severity === "error")) excluded.add(no);
   }
   for (const no of excluded) invoices.delete(no);
-  return { invoices, findings, excluded };
+  return { invoices, findings, excluded, decidedVersions };
 }
 
 function correctionFinding(no: string, chosen: Version<StgInvoice>, replaced: Version<StgInvoice>[]): Finding {

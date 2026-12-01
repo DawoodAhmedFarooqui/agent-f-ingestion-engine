@@ -36,6 +36,8 @@ export interface PaymentContext {
   partnerByIban: Map<string, string>;
   fxRates: Map<string, Staged<StgFxRate>[]>;
   chart: ReadonlySet<string>;
+  /** S8: unidentified payments the finance lead assigned to an invoice (transaction id -> invoice). */
+  assignments?: ReadonlyMap<string, { invoiceNo: string; decisionId: bigint }>;
 }
 
 export interface PaymentNote {
@@ -80,7 +82,11 @@ export function planPayment({ value: t, ref }: Staged<StgBankTransaction>, ctx: 
     return missing.length ? { ruleId: "BOOKING_ACCOUNT_NOT_IN_CHART", severity: "error", message: `account(s) ${missing.join(", ")} not in the loaded chart` } : null;
   };
 
+  // A decision assigning an unreferenced payment to an invoice counts as its reference.
+  const assignment = ctx.assignments?.get(t.transactionId);
   const refs = extractInvoiceReferences(t.reference);
+  const assigned = refs.length === 0 && assignment !== undefined;
+  if (assigned) refs.push({ raw: `decision #${assignment.decisionId}`, invoiceNo: assignment.invoiceNo });
   const incoming = t.amountCents > 0n;
 
   if (refs.length > 0) {
@@ -114,7 +120,8 @@ export function planPayment({ value: t, ref }: Staged<StgBankTransaction>, ctx: 
     const sign = incoming ? -1n : 1n; // receivable credited for money in; payable debited for money out
     const partnerAccount = incoming ? ACCOUNTS.receivables : ACCOUNTS.payables;
     const partnerLines = allocations.map(({ inv, cents }) =>
-      line(partnerAccount, sign * toEur(cents), sign * cents, `O-8 payment of ${inv.documentNo}`, inv.partnerNo, inv.documentNo),
+      line(partnerAccount, sign * toEur(cents), sign * cents,
+        `O-8 payment of ${inv.documentNo}${assigned ? ` (assigned by decision #${assignment!.decisionId})` : ""}`, inv.partnerNo, inv.documentNo),
     );
     const bankEur = -partnerLines.reduce((a, l) => a + l.amountCents, 0n);
     const lines = [line(BANK_ACCOUNT, bankEur, t.amountCents, `R-0 bank ${t.transactionId}`), ...partnerLines];
@@ -129,10 +136,9 @@ export function planPayment({ value: t, ref }: Staged<StgBankTransaction>, ctx: 
         message: `paid from the IBAN of ${ibanOwner} for ${partners[0]}'s invoice(s); booked by invoice number (O-10)`,
       });
     }
-    return {
-      ok: true, kind: "payment", notes,
-      draft: entry("payment", "O-8", partners[0], `Payment ${t.transactionId} ${t.counterpartyName}: ${t.reference}`, lines),
-    };
+    const draft = entry("payment", "O-8", partners[0], `Payment ${t.transactionId} ${t.counterpartyName}: ${t.reference}`, lines);
+    if (assigned) draft.decisionId = assignment!.decisionId;
+    return { ok: true, kind: "payment", notes, draft };
   }
 
   // O-9: bank fees.

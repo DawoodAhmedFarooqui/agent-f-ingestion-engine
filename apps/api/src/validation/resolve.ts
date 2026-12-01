@@ -1,18 +1,24 @@
 import { resolveInvoices } from "./invoice-rules.js";
 import { resolvePartners } from "./partner-rules.js";
 import { resolveAccounts, resolveBankTransactions, resolveFxRates } from "./reference-rules.js";
+import type { ActiveDecisions } from "../decisions/decisions.service.js";
 import type { Finding, ResolvedData, StagedData } from "./types.js";
+
+const NO_DECISIONS: ActiveDecisions = { paymentAssignments: new Map(), versionChoices: new Map() };
 
 /**
  * The whole validation step as one pure function: staging in, resolved view + findings out.
  * Deterministic: the same staging data always gives the same result, in the same order.
  */
-export function validateAndResolve(data: StagedData): { resolved: ResolvedData; findings: Finding[] } {
+export function validateAndResolve(
+  data: StagedData,
+  decisions: ActiveDecisions = NO_DECISIONS,
+): { resolved: ResolvedData; findings: Finding[] } {
   const accounts = resolveAccounts(data.accounts);
   const fx = resolveFxRates(data.fxRates);
   const currenciesWithRates = new Set(fx.byCurrency.keys());
   const partners = resolvePartners(data.partners);
-  const invoices = resolveInvoices(data.invoices, partners.partners, currenciesWithRates);
+  const invoices = resolveInvoices(data.invoices, partners.partners, currenciesWithRates, decisions.versionChoices);
   const bank = resolveBankTransactions(data.bankTransactions, data.bankStatements, currenciesWithRates);
 
   // One entry per excluded item, naming the first error rule that excluded it.
@@ -40,6 +46,8 @@ export function validateAndResolve(data: StagedData): { resolved: ResolvedData; 
       fxRates: fx.byCurrency,
       accounts: accounts.resolved,
       excluded,
+      decisions,
+      decidedVersions: invoices.decidedVersions,
     },
     findings,
   };

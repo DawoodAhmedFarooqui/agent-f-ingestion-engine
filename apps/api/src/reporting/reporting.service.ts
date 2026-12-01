@@ -45,7 +45,7 @@ export interface BankReconciliation {
   unbooked: UnbookedTransaction[];
 }
 
-export interface IssueSummary { severity: string; ruleId: string; count: number }
+export interface IssueSummary { severity: string; ruleId: string; count: number; decided: number }
 
 export interface Check { name: string; ok: boolean; detail: string }
 
@@ -97,9 +97,12 @@ export class ReportingService {
       GROUP BY l.partner_no, p.name, l.account ORDER BY l.account, l.partner_no`;
 
     const latestId = latestRun?.id ?? -1n;
-    const currentIssues = (await db.issue.groupBy({
-      by: ["severity", "ruleId"], _count: true, where: { lastSeenRunId: latestId }, orderBy: [{ severity: "asc" }, { ruleId: "asc" }],
-    })).map((r) => ({ severity: r.severity, ruleId: r.ruleId, count: r._count }));
+    const currentIssues = (await db.$queryRaw<{ severity: string; ruleId: string; count: bigint; decided: bigint }[]>`
+      SELECT i.severity, i.rule_id AS "ruleId", count(*) AS count,
+             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM decision d WHERE d.issue_id = i.id AND d.withdrawn_at IS NULL)) AS decided
+      FROM issue i WHERE i.last_seen_run_id = ${latestId}
+      GROUP BY i.severity, i.rule_id ORDER BY i.severity, i.rule_id`)
+      .map((r) => ({ severity: r.severity, ruleId: r.ruleId, count: Number(r.count), decided: Number(r.decided) }));
     const staleIssues = await db.issue.count({ where: { lastSeenRunId: { lt: latestId } } });
     const byType = Object.fromEntries(
       (await db.journalEntry.groupBy({ by: ["entryType"], _count: true, orderBy: { entryType: "asc" } })).map((r) => [r.entryType, r._count]),
@@ -148,6 +151,7 @@ export class ReportingService {
                         ELSE CASE WHEN l.account = ${RECEIVABLES} THEN -l.original_cents ELSE l.original_cents END END) AS paid_orig
         FROM journal_line l JOIN journal_entry e ON e.id = l.entry_id
         WHERE e.entry_type = 'payment' AND l.document_no IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM journal_entry r WHERE r.reverses_entry_id = e.id)
         GROUP BY l.document_no
       )
       SELECT inv.document_no AS "documentNo", inv.entry_type AS "entryType", inv.partner_no AS "partnerNo",
@@ -180,7 +184,8 @@ export class ReportingService {
              coalesce(sum(t.amount_cents) FILTER (WHERE b.source_row_id IS NULL), 0)::bigint AS "unbookedCents",
              count(*) AS count
       FROM stg_bank_transaction t
-      LEFT JOIN (SELECT DISTINCT source_row_id FROM journal_entry WHERE entry_type IN ('payment','bank_fee','refund')) b
+      LEFT JOIN (SELECT DISTINCT e.source_row_id FROM journal_entry e WHERE e.entry_type IN ('payment','bank_fee','refund')
+                   AND NOT EXISTS (SELECT 1 FROM journal_entry r WHERE r.reverses_entry_id = e.id)) b
         ON b.source_row_id = t.source_row_id
       GROUP BY t.currency ORDER BY t.currency`;
     const unbooked = await db.$queryRaw<UnbookedTransaction[]>`
@@ -189,7 +194,9 @@ export class ReportingService {
              (SELECT i.rule_id FROM issue i WHERE i.entity_type = 'bank_transaction' AND i.entity_key = t.transaction_id
                 AND i.severity = 'error' ORDER BY i.id DESC LIMIT 1) AS "ruleId"
       FROM stg_bank_transaction t
-      WHERE NOT EXISTS (SELECT 1 FROM journal_entry e WHERE e.source_row_id = t.source_row_id)
+      WHERE NOT EXISTS (SELECT 1 FROM journal_entry e WHERE e.source_row_id = t.source_row_id
+                          AND e.entry_type IN ('payment','bank_fee','refund')
+                          AND NOT EXISTS (SELECT 1 FROM journal_entry r WHERE r.reverses_entry_id = e.id))
       ORDER BY t.booking_date, t.transaction_id`;
     const [ledger] = await db.$queryRaw<{ cents: bigint | null }[]>`
       SELECT sum(debit_cents - credit_cents)::bigint AS cents FROM journal_line WHERE account = ${BANK}`;
